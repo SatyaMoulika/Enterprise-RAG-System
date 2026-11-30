@@ -88,10 +88,21 @@ def main():
                 "id": row["id"],
                 "answer_origin": row.get("answer_origin", "unknown"),
                 "metrics": metrics,
-                "manual_review_required": (
-                    any(value is None for value in metrics.values())
-                    or ("faithfulness" in metrics and metrics["faithfulness"] < 1.0)
-                ),
+                # High faithfulness does not imply completeness or citation correctness.
+                "manual_review_required": True,
+                "review_reasons": [
+                    reason
+                    for condition, reason in (
+                        (any(value is None for value in metrics.values()), "missing_metric"),
+                        (
+                            metrics.get("faithfulness") is not None
+                            and metrics["faithfulness"] < 1.0,
+                            "faithfulness_below_one",
+                        ),
+                        (True, "check_completeness_and_citation_support"),
+                    )
+                    if condition
+                ],
             }
         )
     args.output.write_text(
@@ -109,6 +120,11 @@ def main():
                         "status": row.get("status"),
                         "answer_origin": row.get("answer_origin"),
                         "response_kind": row.get("response_kind"),
+                        "expected_response_kind": row.get("expected_response_kind"),
+                        "forbidden_document_ids_returned": row.get(
+                            "forbidden_document_ids_returned", []
+                        ),
+                        "manual_review_required": True,
                     }
                     for row in skipped_rows
                 ],

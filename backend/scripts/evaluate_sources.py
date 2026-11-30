@@ -18,6 +18,9 @@ def main():
     )
     parser.add_argument("--allow-inference", action="store_true")
     parser.add_argument("--case-ids", help="Comma-separated source case IDs")
+    parser.add_argument(
+        "--prompt-version", help="Evaluation-only prompt variant; live settings are unchanged"
+    )
     args = parser.parse_args()
     if not args.allow_inference:
         parser.error("This runs your configured models. Select --allow-inference to continue")
@@ -32,6 +35,27 @@ def main():
         from database.session import SessionLocal, engine
         from evaluation.sources import evaluate_sources
         from models.document_chunk import DocumentChunk  # noqa: F401
+        from services.generation_protocol import PROMPTS, chat_payload
+        from services.llm_service import LLMService
+
+        if args.prompt_version:
+            if args.prompt_version not in PROMPTS:
+                parser.error("Unknown evaluation prompt version")
+
+            def generate_with_variant(cls, question, context):
+                payload = chat_payload(
+                    question,
+                    context,
+                    settings.OLLAMA_CHAT_MODEL,
+                    temperature=settings.GENERATION_TEMPERATURE,
+                    context_tokens=settings.GENERATION_CONTEXT_TOKENS,
+                    answer_tokens=settings.GENERATION_MAX_TOKENS,
+                    prompt_version=args.prompt_version,
+                    structured=True,
+                )
+                return cls._request(payload)
+
+            LLMService.generate = classmethod(generate_with_variant)
 
         Base.metadata.create_all(engine)
         data = json.loads(args.dataset.read_text())
@@ -42,6 +66,11 @@ def main():
             data["queries"] = [row for row in data["queries"] if row["id"] in selected]
         with SessionLocal() as db:
             report = evaluate_sources(data, args.dataset.parent, db)
+        if args.prompt_version:
+            report["prompt_version"] = args.prompt_version
+            report["evaluation_prompt_note"] = (
+                "First generation uses the selected evaluation-only prompt; citation repair uses the live prompt."
+            )
         report["runtime"] = {
             name: getattr(settings, name)
             for name in (

@@ -72,6 +72,8 @@ PROMPTS = {
     "salary-grounding-v5": SALARY_PROMPT_V5,
     PROMPT_VERSION: SYSTEM_PROMPT,
     "concise-examples-v3": EXAMPLE_PROMPT,
+    "evaluation-completeness-v9": SYSTEM_PROMPT
+    + "\nBefore answering, identify each part of the question and the relevant conditions and exceptions. Answer each supported part directly, including requested numbers and units. Cite each statement only to the excerpt that supports that specific statement. Do not include irrelevant facts. If evidence is missing, say which part is missing rather than guessing.",
 }
 
 NO_CONTEXT_ANSWER = "No usable excerpts were found for this question. Check your documents or try a more specific question."
