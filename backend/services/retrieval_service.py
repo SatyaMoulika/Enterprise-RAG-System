@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 
 from fastapi import HTTPException
@@ -194,9 +195,10 @@ class RetrievalService:
             complete = selected_document_context(db, base, available_bytes)
             if complete is not None:
                 return [chunk.context() for chunk in complete]
+        leave_query = re.search(r"\b(?:pto|leaves)\b", question, re.IGNORECASE)
         strategy = (
             "hybrid"
-            if document_id is not None and settings.RETRIEVAL_STRATEGY == "dense"
+            if (document_id is not None or leave_query) and settings.RETRIEVAL_STRATEGY == "dense"
             else settings.RETRIEVAL_STRATEGY
         )
         try:
@@ -244,6 +246,10 @@ class RetrievalService:
                     anchor, [source_chunk(c, title, False) for c, title in adjacent]
                 )
             expanded.append(anchor)
+        if leave_query and strategy == "hybrid":
+            # Exact leave terminology is especially useful for policy tables;
+            # retain dense candidates as fallback when they have no lexical match.
+            expanded.sort(key=lambda chunk: -(chunk.lexical_score or 0.0))
         if settings.RERANKER_MODE == "cross_encoder":
             expanded = rerank_chunks(question, expanded, settings.RERANKER_MODEL)
         result = select_context(

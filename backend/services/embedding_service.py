@@ -7,6 +7,10 @@ from core.config import settings
 from core.errors import InvalidDocument, ProviderUnavailable
 
 
+class EmbeddingTextTooLong(InvalidDocument):
+    """The embedding provider rejected text without truncating it."""
+
+
 @lru_cache(maxsize=1)
 def _local_model(model_name, revision):
     # Optional backend: importing the API never downloads model weights.
@@ -46,7 +50,7 @@ class EmbeddingService:
             if settings.EMBEDDING_BACKEND == "sentence_transformers":
                 model = _local_model(settings.EMBEDDING_MODEL, settings.EMBEDDING_REVISION)
                 if any(len(model.tokenizer.encode(text)) > model.max_seq_length for text in texts):
-                    raise InvalidDocument(
+                    raise EmbeddingTextTooLong(
                         "Text exceeds the embedding model token limit; reduce CHUNK_MAX_CHARACTERS and reindex"
                     )
                 raw = model.encode(texts, convert_to_numpy=True).tolist()
@@ -58,7 +62,7 @@ class EmbeddingService:
                     timeout=settings.PROVIDER_TIMEOUT_SECONDS,
                 )
                 if response.status_code == 400 and "context length" in response.text.lower():
-                    raise InvalidDocument(
+                    raise EmbeddingTextTooLong(
                         "Text exceeds the embedding model token limit; reduce CHUNK_MAX_CHARACTERS and reindex"
                     )
                 response.raise_for_status()

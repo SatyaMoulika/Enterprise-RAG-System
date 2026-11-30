@@ -1,3 +1,5 @@
+import re
+
 from core.config import settings
 from core.errors import ProviderUnavailable
 from services.answer_validation import UNVERIFIED_ANSWER, citation_check
@@ -16,10 +18,32 @@ from services.salary_calculator import salary_answer
 
 class ChatService:
     @classmethod
-    def ask(cls, question, enterprise_id, db, user=None, document_id=None, review_trace=None):
+    def ask(
+        cls,
+        question,
+        enterprise_id,
+        db,
+        user=None,
+        document_id=None,
+        review_trace=None,
+        previous_questions=None,
+    ):
         if document_id is not None:
             # Reject stale or forbidden selections before identity/personal routing.
             require_document_read_access(db, document_id, enterprise_id, user)
+        previous_questions = previous_questions or []
+        if re.search(r"\b(?:previous|previously|earlier|last)\b", question, re.I) and re.search(
+            r"\b(?:question|ask|asked)\b", question, re.I
+        ):
+            return {
+                "answer": f"Your previous question was: {previous_questions[-1]}"
+                if previous_questions
+                else "There is no previous question in this conversation.",
+                "sources": [],
+                "citations": [],
+                "answer_origin": "conversation_context",
+                "citation_status": "not_applicable",
+            }
         account_response = identity_answer(question, user)
         if account_response is not None:
             return {
@@ -43,8 +67,19 @@ class ChatService:
         generation_question = (
             account_question(question, user, document_id) if personal is not None else question
         )
+        followup = previous_questions and re.match(
+            r"^\s*(?:and\b|what about\b|how about\b|what (?:is|are) (?:that|it|those|their)\b|(?:does|is|are) (?:it|that|this|those)\b)",
+            question,
+            re.I,
+        )
+        retrieval_question = f"{previous_questions[-1]}\n{question}" if followup else question
+        if followup:
+            generation_question = (
+                f"Previous user question (context only): {previous_questions[-1]}\n"
+                f"Current question: {generation_question}"
+            )
         chunks = RetrievalService.retrieve(
-            question=question,
+            question=retrieval_question,
             enterprise_id=enterprise_id,
             db=db,
             user=user,

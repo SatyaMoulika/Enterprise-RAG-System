@@ -15,6 +15,11 @@ def chat(
 ):
     enterprise_id = current_user.enterprise_id
     result = ChatService.ask(
-        payload.question, enterprise_id, db, user=current_user, document_id=payload.document_id
+        payload.question,
+        enterprise_id,
+        db,
+        user=current_user,
+        document_id=payload.document_id,
+        previous_questions=payload.previous_questions,
     )
     return result

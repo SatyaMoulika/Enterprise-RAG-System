@@ -1,10 +1,12 @@
 """One ingestion implementation for uploads, reindex workers and source evaluations."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
+import re
 
 from core.config import settings
 from services.chunking_service import CHUNKER_VERSION, ChunkingService
-from services.embedding_service import EmbeddingService
+from core.errors import InvalidDocument, UploadTooLarge
+from services.embedding_service import EmbeddingService, EmbeddingTextTooLong
 from services.loader_service import LoaderService
 
 
@@ -17,10 +19,38 @@ def prepare_index(path):
     extracted = LoaderService.extract(path)
     chunks = ChunkingService.chunk_document(extracted)
     indexed = []
-    for start in range(0, len(chunks), settings.EMBEDDING_BATCH_SIZE):
-        batch = chunks[start : start + settings.EMBEDDING_BATCH_SIZE]
-        vectors = EmbeddingService.embed_texts([c.chunk_text for c in batch])
+
+    def embed_batch(batch):
+        try:
+            vectors = EmbeddingService.embed_texts([c.chunk_text for c in batch])
+        except EmbeddingTextTooLong:
+            if len(batch) > 1:
+                middle = len(batch) // 2
+                embed_batch(batch[:middle])
+                embed_batch(batch[middle:])
+                return
+            chunk = batch[0]
+            boundaries = list(re.finditer(r"\s+", chunk.chunk_text))
+            if not boundaries:
+                raise InvalidDocument(
+                    "A document passage cannot be split to fit the embedding model"
+                ) from None
+            split = min(boundaries, key=lambda m: abs(m.start() - len(chunk.chunk_text) / 2))
+            left = replace(
+                chunk,
+                chunk_text=chunk.chunk_text[: split.start()],
+                end_offset=chunk.start_offset + split.start(),
+            )
+            right = replace(
+                chunk,
+                chunk_text=chunk.chunk_text[split.end() :],
+                start_offset=chunk.start_offset + split.end(),
+            )
+            embed_batch([left, right])
+            return
         for chunk, vector in zip(batch, vectors, strict=True):
+            if len(indexed) >= settings.MAX_DOCUMENT_CHUNKS:
+                raise UploadTooLarge("Document has too many chunks")
             indexed.append(
                 {
                     **asdict(chunk),
@@ -29,9 +59,12 @@ def prepare_index(path):
                     "chunk_index": len(indexed),
                 }
             )
+
+    for start in range(0, len(chunks), settings.EMBEDDING_BATCH_SIZE):
+        embed_batch(chunks[start : start + settings.EMBEDDING_BATCH_SIZE])
     metadata = {
         "chunker": CHUNKER_VERSION,
-        "extractor": "pdf-prose-v2",
+        "extractor": "pdf-text-tables-v3",
         "chunk_size": settings.CHUNK_SIZE,
         "chunk_max_characters": settings.CHUNK_MAX_CHARACTERS,
         "overlap": settings.CHUNK_OVERLAP,

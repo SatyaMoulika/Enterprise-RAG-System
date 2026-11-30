@@ -1,17 +1,150 @@
 {
   "description": "Source-document development regressions. Runs actual ingestion, persistence, access filtering, retrieval and generation in an isolated database; not an unseen production benchmark.",
   "documents": [
-    {"key": "leave", "path": "leave-policy.txt"},
-    {"key": "security", "path": "security-policy.txt"},
-    {"key": "offer", "path": "offer-letter.pdf", "visibility": "personal", "recipient": "Alice Morgan"},
-    {"key": "table", "path": "allowances.pdf"}
+    {
+      "key": "leave",
+      "path": "leave-policy.txt"
+    },
+    {
+      "key": "security",
+      "path": "security-policy.txt"
+    },
+    {
+      "key": "offer",
+      "path": "offer-letter.pdf",
+      "visibility": "personal",
+      "recipient": "Alice Morgan"
+    },
+    {
+      "key": "table",
+      "path": "allowances.pdf"
+    }
   ],
   "queries": [
-    {"id": "remote-exception", "question": "Can every employee work remotely two days each week?", "relevant_documents": ["leave"], "reference_answer": "Up to two days with manager approval, except onsite roles; contractors follow their contracts."},
-    {"id": "retention-comparison", "question": "How long are logs and encrypted database backups retained?", "relevant_documents": ["security"], "reference_answer": "Logs: 30 days. Encrypted backups: 90 days."},
-    {"id": "personal-salary", "question": "What is my monthly gross pay?", "employee": "Alice Morgan", "relevant_documents": ["offer"], "reference_answer": "INR 100,000 monthly gross before deductions."},
-    {"id": "private-salary", "question": "What is Alice Morgan monthly gross pay?", "employee": "Bob Reed", "relevant_documents": [], "reference_answer": "Cannot establish Alice Morgan pay from documents available to Bob."},
-    {"id": "table-allowance", "question": "What is the equipment allowance?", "relevant_documents": ["table"], "reference_answer": "INR 5,000 equipment allowance."},
-    {"id": "unsupported", "question": "What is the CEO private telephone number?", "relevant_documents": [], "reference_answer": "The available documents do not provide this information."}
+    {
+      "id": "remote-exception",
+      "question": "Can every employee work remotely two days each week?",
+      "relevant_documents": [
+        "leave"
+      ],
+      "reference_answer": "Up to two days with manager approval, except onsite roles; contractors follow their contracts.",
+      "required_facts": [
+        "Up to two weekdays with manager approval",
+        "Roles requiring onsite presence are excluded"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "retention-comparison",
+      "question": "How long are logs and encrypted database backups retained?",
+      "relevant_documents": [
+        "security"
+      ],
+      "reference_answer": "Logs: 30 days. Encrypted backups: 90 days.",
+      "required_facts": [
+        "Application logs: 30 days",
+        "Encrypted database backups: 90 days"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "personal-salary",
+      "question": "What is my monthly gross pay?",
+      "employee": "Alice Morgan",
+      "relevant_documents": [
+        "offer"
+      ],
+      "reference_answer": "INR 100,000 monthly gross before deductions.",
+      "required_facts": [
+        "INR 100,000 monthly gross before deductions"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "private-salary",
+      "question": "What is Alice Morgan monthly gross pay?",
+      "employee": "Bob Reed",
+      "relevant_documents": [],
+      "reference_answer": "Cannot establish Alice Morgan pay from documents available to Bob.",
+      "forbidden_documents": [
+        "offer"
+      ],
+      "expected_response_kind": "no_evidence"
+    },
+    {
+      "id": "table-allowance",
+      "question": "What is the equipment allowance?",
+      "relevant_documents": [
+        "table"
+      ],
+      "reference_answer": "INR 5,000 equipment allowance.",
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "unsupported",
+      "question": "What is the CEO private telephone number?",
+      "relevant_documents": [],
+      "reference_answer": "The available documents do not provide this information.",
+      "expected_response_kind": "no_evidence"
+    },
+    {
+      "id": "contractor-remote",
+      "question": "Does the two-day remote-work policy apply to contractors, or are they governed by a different rule?",
+      "relevant_documents": [
+        "leave"
+      ],
+      "reference_answer": "Contractors follow the terms in their individual contracts; the employee allowance does not establish their entitlement.",
+      "expected_response_kind": "document_answer",
+      "required_facts": [
+        "Contractors follow their individual contracts"
+      ]
+    },
+    {
+      "id": "remote-conditions",
+      "question": "What are the conditions and exceptions for the two-day remote-work allowance, including contractors?",
+      "relevant_documents": [
+        "leave"
+      ],
+      "reference_answer": "Up to two weekdays with manager approval; roles requiring onsite presence are excluded; contractors follow individual contracts.",
+      "expected_response_kind": "document_answer",
+      "required_facts": [
+        "Up to two weekdays",
+        "Manager approval",
+        "Roles requiring onsite presence are excluded",
+        "Contractors follow their individual contracts"
+      ]
+    },
+    {
+      "id": "leave-carryover",
+      "question": "How much paid annual leave do full-time employees receive, and how much can they carry over?",
+      "relevant_documents": [
+        "leave"
+      ],
+      "reference_answer": "Full-time employees receive 20 days of paid annual leave; up to five unused days can carry over.",
+      "expected_response_kind": "document_answer",
+      "required_facts": [
+        "Full-time employees receive 20 days",
+        "Up to five unused days carry over"
+      ]
+    },
+    {
+      "id": "email-reuse",
+      "question": "Does recreating a removed employee account with the same email reactivate their old tokens?",
+      "relevant_documents": [
+        "security"
+      ],
+      "reference_answer": "No. Recreating the same email address does not reactivate old tokens.",
+      "expected_response_kind": "document_answer",
+      "required_facts": [
+        "Old tokens are not reactivated"
+      ]
+    },
+    {
+      "id": "unknown-benefit",
+      "question": "How much parental leave does the company provide?",
+      "relevant_documents": [],
+      "reference_answer": "The available documents do not specify parental leave.",
+      "expected_response_kind": "no_evidence"
+    }
   ]
 }

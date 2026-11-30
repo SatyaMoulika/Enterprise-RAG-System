@@ -38,6 +38,9 @@ services:
       NO_PROXY: "${NO_PROXY:-127.0.0.1,localhost},postgres,ollama"
       no_proxy: "${no_proxy:-127.0.0.1,localhost},postgres,ollama"
       OLLAMA_CHAT_MODEL: qwen2.5:3b
+      VISUAL_EXTRACTION_ENABLED: ${VISUAL_EXTRACTION_ENABLED:-false}
+      OLLAMA_VISION_MODEL: ${OLLAMA_VISION_MODEL:-}
+      VISUAL_MAX_PAGES: ${VISUAL_MAX_PAGES:-20}
       EMBEDDING_BACKEND: ollama
       EMBEDDING_MODEL: all-minilm
       EMBEDDING_DIMENSION: 384

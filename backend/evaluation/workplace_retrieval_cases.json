@@ -1,0 +1,173 @@
+{
+  "description": "Synthetic workplace retrieval development set created after initial evaluation; labels require independent review. Not a holdout or production benchmark.",
+  "chunks": [
+    {
+      "id": 1,
+      "document_id": 1,
+      "title": "remote-work.txt",
+      "chunk_index": 0,
+      "chunk_text": "Employees may work remotely up to two days weekly with manager approval. Roles requiring onsite attendance are excluded. Contractors follow their individual contracts."
+    },
+    {
+      "id": 2,
+      "document_id": 2,
+      "title": "annual-leave.txt",
+      "chunk_index": 0,
+      "chunk_text": "Full-time employees receive 20 days paid annual leave. Up to five unused days carry over into the next year."
+    },
+    {
+      "id": 3,
+      "document_id": 3,
+      "title": "offer-alice.txt",
+      "chunk_index": 0,
+      "chunk_text": "Alice Morgan is offered the AI Engineer position in the Applied AI team. Her monthly gross salary is INR 100,000 before deductions."
+    },
+    {
+      "id": 4,
+      "document_id": 4,
+      "title": "appointment-alice.txt",
+      "chunk_index": 0,
+      "chunk_text": "Alice Morgan joins the Bengaluru office on 7 December. Her probation lasts three calendar months."
+    },
+    {
+      "id": 5,
+      "document_id": 5,
+      "title": "offer-bob.txt",
+      "chunk_index": 0,
+      "chunk_text": "Bob Reed is offered the Product Designer position in the Experience team. His monthly gross salary is INR 80,000."
+    },
+    {
+      "id": 6,
+      "document_id": 6,
+      "title": "security-policy.txt",
+      "chunk_index": 0,
+      "chunk_text": "Removing an account invalidates its sessions. Recreating the same email does not reactivate old tokens."
+    },
+    {
+      "id": 7,
+      "document_id": 7,
+      "title": "backup-policy.txt",
+      "chunk_index": 0,
+      "chunk_text": "Encrypted database backups are retained for 90 days. Application logs are retained for 30 days."
+    },
+    {
+      "id": 8,
+      "document_id": 8,
+      "title": "expenses.txt",
+      "chunk_index": 0,
+      "chunk_text": "Equipment reimbursement is capped at INR 5,000 with a receipt. Travel reimbursement is capped at INR 2,000."
+    },
+    {
+      "id": 9,
+      "document_id": 9,
+      "title": "policy-archive.txt",
+      "chunk_index": 0,
+      "chunk_text": "Archived leave policy: full-time employees received 15 days annually. This policy has been superseded."
+    },
+    {
+      "id": 10,
+      "document_id": 10,
+      "title": "incident-SLA.txt",
+      "chunk_index": 0,
+      "chunk_text": "P1 incidents require an initial response within 15 minutes. No resolution deadline is guaranteed."
+    }
+  ],
+  "queries": [
+    {
+      "id": "remote-eligibility",
+      "question": "Can everyone work remotely two days each week?",
+      "relevant_ids": [
+        1
+      ]
+    },
+    {
+      "id": "remote-contractors",
+      "question": "What rules apply to contractors working from home?",
+      "relevant_ids": [
+        1
+      ]
+    },
+    {
+      "id": "leave-exact",
+      "question": "How much annual leave can be carried over?",
+      "relevant_ids": [
+        2
+      ]
+    },
+    {
+      "id": "alice-role",
+      "question": "Which role was Alice offered?",
+      "relevant_ids": [
+        3
+      ]
+    },
+    {
+      "id": "alice-location",
+      "question": "Where will Alice work and when does she join?",
+      "relevant_ids": [
+        4
+      ]
+    },
+    {
+      "id": "bob-role",
+      "question": "What is Bob Reed\u2019s offered role?",
+      "relevant_ids": [
+        5
+      ]
+    },
+    {
+      "id": "token-reuse",
+      "question": "Will a deleted employee regain access if their email is recreated?",
+      "relevant_ids": [
+        6
+      ]
+    },
+    {
+      "id": "retention",
+      "question": "Compare retention for logs and encrypted backups.",
+      "relevant_ids": [
+        7
+      ]
+    },
+    {
+      "id": "expense-exact",
+      "question": "What is the equipment reimbursement limit and what evidence is needed?",
+      "relevant_ids": [
+        8
+      ]
+    },
+    {
+      "id": "current-v-archive",
+      "question": "Compare the current annual leave entitlement with the superseded policy.",
+      "relevant_ids": [
+        2,
+        9
+      ]
+    },
+    {
+      "id": "response-v-resolution",
+      "question": "What response and resolution deadlines apply to P1 incidents?",
+      "relevant_ids": [
+        10
+      ]
+    },
+    {
+      "id": "multisource",
+      "question": "What is Alice\u2019s offered role and her joining location?",
+      "relevant_ids": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": "unknown-phone",
+      "question": "What is the CEO private phone number?",
+      "relevant_ids": []
+    },
+    {
+      "id": "unknown-dental",
+      "question": "How much does dental insurance reimburse?",
+      "relevant_ids": []
+    }
+  ]
+}

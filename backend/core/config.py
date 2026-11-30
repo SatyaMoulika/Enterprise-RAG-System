@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = Field(default=50, ge=0, lt=100)
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
     OLLAMA_CHAT_MODEL: str = "qwen2.5:3b"
+    VISUAL_EXTRACTION_ENABLED: bool = False
+    OLLAMA_VISION_MODEL: str = ""
+    VISUAL_MAX_PAGES: int = Field(default=20, ge=1, le=100)
     EMBEDDING_BACKEND: Literal["ollama", "sentence_transformers"] = "ollama"
     EMBEDDING_MODEL: str = "all-minilm"
     EMBEDDING_DIMENSION: int = Field(default=384, ge=1)

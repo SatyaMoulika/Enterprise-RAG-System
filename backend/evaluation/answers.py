@@ -207,10 +207,13 @@ def summarize_reviews(report: dict, *, require_complete=False) -> dict:
     missing = []
     for row in report["results"]:
         review = row.get("review", {})
+        identity = (row["profile"], row["id"])
+        if row.get("forbidden_document_ids_returned"):
+            missing.append((identity, "forbidden source returned"))
         if row["status"] not in {"ok", "no_context"}:
-            missing.append(f"{row['id']}: pipeline error")
+            missing.append((identity, "pipeline error"))
         elif type(review.get("correct")) is not bool or type(review.get("refused")) is not bool:
-            missing.append(f"{row['id']}: answer not reviewed")
+            missing.append((identity, "answer not reviewed"))
         elif not review["refused"] and (
             not review.get("claims")
             or any(
@@ -220,7 +223,9 @@ def summarize_reviews(report: dict, *, require_complete=False) -> dict:
                 for claim in review.get("claims", [])
             )
         ):
-            missing.append(f"{row['id']}: claims not fully reviewed")
+            missing.append((identity, "claims not fully reviewed"))
+        if any(type(fact.get("present")) is not bool for fact in review.get("required_facts", [])):
+            missing.append((identity, "required facts not fully reviewed"))
     if require_complete and (missing or not report["results"]):
         raise ValueError(
             "Quality gate requires completed answer/claim reviews and no pipeline errors"
@@ -243,22 +248,36 @@ def summarize_reviews(report: dict, *, require_complete=False) -> dict:
                 "support": [],
                 "coverage": [],
                 "citation_support": [],
+                "required_facts": [],
+                "forbidden_source_cases": 0,
             },
         )
         if row["status"] not in {"ok", "no_context"}:
             group["errors"] += 1
             continue
         group["completed"] += 1
+        if row.get("forbidden_document_ids_returned"):
+            group["forbidden_source_cases"] += 1
         review = row.get("review", {})
         for key in ["correct", "refused"]:
             if review.get(key) is not None and type(review[key]) is not bool:
                 raise ValueError("Review values must be boolean or null")
-        if row["relevant_ids"] and review.get("correct") is not None:
+        answerable = (
+            bool(row["relevant_ids"]) or row.get("expected_response_kind") == "account_context"
+        )
+        if answerable and review.get("correct") is not None:
             group["correct"].append(review["correct"])
         if review.get("refused") is not None:
-            group["answerable_refusals" if row["relevant_ids"] else "unanswerable_refusals"].append(
+            group["answerable_refusals" if answerable else "unanswerable_refusals"].append(
                 review["refused"]
             )
+        for fact in review.get("required_facts", []):
+            if not isinstance(fact.get("fact"), str) or not fact["fact"].strip():
+                raise ValueError("Required fact reviews need nonempty fact text")
+            if fact.get("present") is not None and type(fact["present"]) is not bool:
+                raise ValueError("Required fact values must be boolean or null")
+            if fact.get("present") is not None:
+                group["required_facts"].append(fact["present"])
         for claim in review.get("claims", []):
             if not isinstance(claim.get("text"), str) or not claim["text"].strip():
                 raise ValueError("Claim reviews need nonempty claim text")
@@ -288,6 +307,8 @@ def summarize_reviews(report: dict, *, require_complete=False) -> dict:
             "reviewed_claim_faithfulness": mean(g["support"]),
             "reviewed_citation_precision": mean(g["citation_support"]),
             "reviewed_citation_coverage": mean(g["coverage"]),
+            "reviewed_required_fact_coverage": mean(g["required_facts"]),
+            "forbidden_source_cases": g["forbidden_source_cases"],
             "reviewed_unanswerable_refusal_rate": mean(g["unanswerable_refusals"]),
             "reviewed_answerable_false_refusal_rate": mean(g["answerable_refusals"]),
             "review_counts": {
@@ -297,6 +318,7 @@ def summarize_reviews(report: dict, *, require_complete=False) -> dict:
                     "support",
                     "coverage",
                     "citation_support",
+                    "required_facts",
                     "unanswerable_refusals",
                     "answerable_refusals",
                 ]
@@ -305,6 +327,6 @@ def summarize_reviews(report: dict, *, require_complete=False) -> dict:
     return {
         "profiles": output,
         "quality_review_complete": bool(report["results"]) and not missing,
-        "incomplete_review_rows": len(missing),
+        "incomplete_review_rows": len({identity for identity, _ in missing}),
         "caveat": "Metrics cover only explicitly reviewed answers/claims. Null means not reviewed, not perfect or zero. Human labels are not an automatic proof of correctness.",
     }

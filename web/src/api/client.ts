@@ -213,10 +213,19 @@ export class ApiClient {
   documentFile(id: number, signal?: AbortSignal) {
     return this.request<Blob>(`/documents/${id}/file`, { signal, blob: true });
   }
-  ask(question: string, signal?: AbortSignal, documentId?: number) {
+  ask(
+    question: string,
+    signal?: AbortSignal,
+    documentId?: number,
+    previousQuestions: string[] = [],
+  ) {
     return this.request<Answer>('/chat/generate', {
       method: 'POST',
-      body: { question, ...(documentId ? { document_id: documentId } : {}) },
+      body: {
+        question,
+        previous_questions: previousQuestions,
+        ...(documentId ? { document_id: documentId } : {}),
+      },
       signal,
     });
   }

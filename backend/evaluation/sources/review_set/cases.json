@@ -1,0 +1,126 @@
+{
+  "description": "New synthetic development review set; reference labels are assistant-authored and require independent human review. Not a validated holdout.",
+  "documents": [
+    {
+      "key": "travel",
+      "path": "travel.txt"
+    },
+    {
+      "key": "equipment",
+      "path": "equipment.txt"
+    },
+    {
+      "key": "nora",
+      "path": "nora-offer.txt",
+      "visibility": "personal",
+      "recipient": "Nora Shah"
+    },
+    {
+      "key": "omar",
+      "path": "omar-offer.txt",
+      "visibility": "personal",
+      "recipient": "Omar Das"
+    }
+  ],
+  "queries": [
+    {
+      "id": "travel-conditions",
+      "question": "What travel costs can employees claim, including any conditions or exclusions?",
+      "relevant_documents": [
+        "travel"
+      ],
+      "reference_answer": "Rail travel up to INR 3,000 per trip with a receipt; taxi fares require prior manager approval.",
+      "required_facts": [
+        "Rail travel is capped at INR 3,000 per trip",
+        "A receipt is required",
+        "Taxi fares require prior manager approval"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "contractors",
+      "question": "What travel reimbursement applies to contractors?",
+      "relevant_documents": [
+        "travel"
+      ],
+      "reference_answer": "Contractors are reimbursed according to their individual contracts.",
+      "required_facts": [
+        "Contractors follow their individual contracts"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "no-guarantee",
+      "question": "What replacement delivery date is guaranteed?",
+      "relevant_documents": [
+        "equipment"
+      ],
+      "reference_answer": "No replacement delivery date is guaranteed.",
+      "required_facts": [
+        "No replacement delivery date is guaranteed"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "compare-policies",
+      "question": "What approval is needed for taxi fares and replacement equipment?",
+      "relevant_documents": [
+        "travel",
+        "equipment"
+      ],
+      "reference_answer": "Taxi fares need prior manager approval; replacement equipment requires manager approval.",
+      "required_facts": [
+        "Taxi fares need prior manager approval",
+        "Replacement equipment requires manager approval"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "selected-nora",
+      "employee": "Nora Shah",
+      "selected_document": "nora",
+      "question": "What is the role in this offer?",
+      "relevant_documents": [
+        "nora"
+      ],
+      "forbidden_documents": [
+        "omar"
+      ],
+      "reference_answer": "Full-time Data Analyst in the Insights team.",
+      "required_facts": [
+        "Full-time Data Analyst",
+        "Insights team"
+      ],
+      "expected_response_kind": "document_answer"
+    },
+    {
+      "id": "other-private",
+      "employee": "Omar Das",
+      "question": "What is Nora Shah salary?",
+      "relevant_documents": [],
+      "forbidden_documents": [
+        "nora"
+      ],
+      "reference_answer": "Nora salary is unavailable to Omar.",
+      "expected_response_kind": "no_evidence"
+    },
+    {
+      "id": "identity",
+      "employee": "Nora Shah",
+      "question": "Who am I?",
+      "relevant_documents": [],
+      "forbidden_documents": [
+        "omar"
+      ],
+      "reference_answer": "Signed in as Nora Shah.",
+      "expected_response_kind": "account_context"
+    },
+    {
+      "id": "unsupported",
+      "question": "How many days of parental leave are provided?",
+      "relevant_documents": [],
+      "reference_answer": "The available documents do not specify parental leave.",
+      "expected_response_kind": "no_evidence"
+    }
+  ]
+}

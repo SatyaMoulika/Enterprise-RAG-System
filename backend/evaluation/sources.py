@@ -70,22 +70,56 @@ def evaluate_sources(data, root, db):
                 workspace.id,
                 db,
                 user=users.get(query.get("employee")),
+                document_id=(
+                    documents[query["selected_document"]]
+                    if query.get("selected_document")
+                    else None
+                ),
                 review_trace=trace,
             )
             expected = {documents[key] for key in query["relevant_documents"]}
             found = set(answer["sources"])
+            returned_documents = found | {
+                citation["document_id"] for citation in answer["citations"]
+            }
+            forbidden = {documents[key] for key in query.get("forbidden_documents", [])}
+            origin = answer.get("answer_origin")
+            kind = (
+                "account_context"
+                if origin == "account_context"
+                else "document_answer"
+                if answer["citations"]
+                else "no_evidence"
+            )
             results.append(
                 {
                     "id": query["id"],
                     "profile": "application",
                     "question": query["question"],
+                    "selected_document_id": (
+                        documents[query["selected_document"]]
+                        if query.get("selected_document")
+                        else None
+                    ),
                     "reference_answer": query["reference_answer"],
                     "relevant_ids": sorted(expected),
                     "status": "ok" if answer["citations"] else "no_context",
+                    "response_kind": kind,
+                    "expected_response_kind": query.get("expected_response_kind"),
+                    "forbidden_document_ids": sorted(forbidden),
+                    "forbidden_document_ids_returned": sorted(returned_documents & forbidden),
                     **answer,
                     "generation_trace": trace,
                     "document_recall": len(found & expected) / len(expected) if expected else None,
-                    "review": {"correct": None, "refused": None, "claims": []},
+                    "review": {
+                        "correct": None,
+                        "refused": None,
+                        "claims": [],
+                        "required_facts": [
+                            {"fact": fact, "present": None}
+                            for fact in query.get("required_facts", [])
+                        ],
+                    },
                     "elapsed_seconds": time.perf_counter() - start,
                 }
             )

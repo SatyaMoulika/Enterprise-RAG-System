@@ -12,7 +12,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluation.metrics import retrieval_metrics  # noqa: E402
-from services.search import SearchChunk, retrieve_ranked  # noqa: E402
+from services.search import SearchChunk, rank_candidates, retrieve_ranked, select_context  # noqa: E402
 
 
 def main():
@@ -32,6 +32,8 @@ def main():
     parser.add_argument("--candidate-k", type=int, default=20)
     parser.add_argument("--context-characters", type=int, default=24000)
     parser.add_argument("--min-similarity", type=float, default=0.0)
+    parser.add_argument("--rerank-model", help="Compare a cross-encoder on the same candidate pool")
+    parser.add_argument("--allow-model-download", action="store_true")
     args = parser.parse_args()
     if (
         args.k < 1
@@ -44,6 +46,8 @@ def main():
         parser.error(
             "Dense/hybrid runs call your configured Ollama service; select --allow-inference explicitly"
         )
+    if args.rerank_model and not args.allow_model_download:
+        parser.error("Re-ranking may download a model; select --allow-model-download explicitly")
     data = json.loads(args.dataset.read_text())
     identities = [row["id"] for row in data["chunks"]]
     if len(set(identities)) != len(identities) or any(
@@ -88,20 +92,41 @@ def main():
         ]
         query_vectors = vectors[len(chunks) :]
     reports = []
-    for strategy in ["dense", "bm25", "hybrid"] if args.strategy == "all" else [args.strategy]:
+    strategies = ["dense", "bm25", "hybrid"] if args.strategy == "all" else [args.strategy]
+    profiles = [(strategy, False) for strategy in strategies]
+    if args.rerank_model:
+        profiles += [(strategy, True) for strategy in strategies]
+    for strategy, rerank in profiles:
         results = []
         for question, vector in zip(data["queries"], query_vectors, strict=True):
             start = time.perf_counter()
-            selected = retrieve_ranked(
-                chunks,
-                question["question"],
-                vector,
-                strategy=strategy,
-                top_k=args.k,
-                candidate_k=args.candidate_k,
-                context_characters=args.context_characters,
-                min_similarity=args.min_similarity,
-            )
+            if rerank:
+                from services.reranking_service import rerank_chunks
+
+                candidates = rank_candidates(
+                    chunks,
+                    question["question"],
+                    vector,
+                    strategy=strategy,
+                    candidate_k=args.candidate_k,
+                    min_similarity=args.min_similarity,
+                )
+                selected = select_context(
+                    rerank_chunks(question["question"], candidates, args.rerank_model),
+                    top_k=args.k,
+                    context_characters=args.context_characters,
+                )
+            else:
+                selected = retrieve_ranked(
+                    chunks,
+                    question["question"],
+                    vector,
+                    strategy=strategy,
+                    top_k=args.k,
+                    candidate_k=args.candidate_k,
+                    context_characters=args.context_characters,
+                    min_similarity=args.min_similarity,
+                )
             results.append(
                 {
                     "id": question["id"],
@@ -118,6 +143,7 @@ def main():
         reports.append(
             {
                 "strategy": strategy,
+                "reranker": args.rerank_model if rerank else None,
                 "k": args.k,
                 "answerable_queries": len(answerable),
                 "unanswerable_queries": len(unsupported),

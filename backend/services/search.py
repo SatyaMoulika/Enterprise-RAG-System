@@ -72,6 +72,10 @@ def tokens(text: str) -> list[str]:
     for token in re.findall(r"[^\W_]+(?:[-_.][^\W_]+)*", text.casefold(), re.UNICODE):
         if token not in _STOP:
             result.append(token)
+        if token == "leaves":
+            result.append("leave")
+        elif token == "pto":
+            result.extend(["paid", "leave"])
         if re.search(r"[-_.]", token):
             result.extend(part for part in re.split(r"[-_.]", token) if part and part not in _STOP)
     return result
