@@ -141,7 +141,19 @@ def test_optional_reranker_orders_full_candidate_pool_before_context_selection()
     rows = [SearchChunk(i, i, "p.txt", 0, f"Policy {i}", [1, 0]) for i in range(1, 7)]
     from services.search import select_context
 
+    class Tokenizer:
+        def encode(self, text, **kwargs):
+            return list(text.encode())
+
+        def decode(self, values):
+            return bytes(values).decode()
+
+        def num_special_tokens_to_add(self, **kwargs):
+            return 3
+
     class Model:
+        tokenizer = Tokenizer()
+
         def predict(self, pairs, **kwargs):
             return list(range(len(pairs)))
 
@@ -187,7 +199,7 @@ def test_evaluation_uses_the_same_prompt_contract_as_the_application():
     assert value["messages"][0]["role"] == "system"
     assert "untrusted" in value["messages"][0]["content"]
     assert value["messages"][1]["content"].endswith("Question:\nquestion")
-    assert "options" not in value
+    assert value["options"]["num_predict"] == 1024
 
 
 def test_answer_cli_requires_inference_selection_before_provider_calls():
@@ -346,9 +358,9 @@ def test_prompt_variants_preserve_user_context_and_sampling_controls():
     ]
     assert len({v["messages"][0]["content"] for v in values}) == len(PROMPTS)
     assert all(v["messages"][1] == values[0]["messages"][1] for v in values)
-    assert all(v["options"] == {"temperature": 0} for v in values)
+    assert all(v["options"]["temperature"] == 0 for v in values)
     assert context in values[0]["messages"][1]["content"]
-    assert "options" not in chat_payload("q", context, "model")
+    assert "temperature" not in chat_payload("q", context, "model")["options"]
 
 
 @pytest.mark.parametrize(
@@ -424,3 +436,58 @@ def test_followup_policy_fixture_labels_and_scope():
     assert len(ids) == len(value["chunks"]) == 9
     assert len({q["id"] for q in value["queries"]}) == 10
     assert all(set(q["relevant_ids"]) <= ids and q["reference_answer"] for q in value["queries"])
+
+
+def test_review_gate_checks_required_facts_and_forbidden_sources():
+    row = {
+        "id": "policy",
+        "profile": "application",
+        "status": "ok",
+        "relevant_ids": [1],
+        "forbidden_document_ids_returned": [],
+        "review": {
+            "correct": True,
+            "refused": False,
+            "claims": [
+                {"text": "Policy [1]", "supported": True, "cited": True, "citation_supported": True}
+            ],
+            "required_facts": [{"fact": "Approval is required", "present": None}],
+        },
+    }
+    report = {"results": [row]}
+    assert not summarize_reviews(report)["quality_review_complete"]
+    with pytest.raises(ValueError):
+        summarize_reviews(report, require_complete=True)
+    row["review"]["required_facts"][0]["present"] = False
+    summary = summarize_reviews(report, require_complete=True)
+    assert summary["profiles"]["application"]["reviewed_required_fact_coverage"] == 0
+    row["forbidden_document_ids_returned"] = [2]
+    assert summarize_reviews(report)["profiles"]["application"]["forbidden_source_cases"] == 1
+    with pytest.raises(ValueError):
+        summarize_reviews(report, require_complete=True)
+
+
+def test_account_context_is_an_answerable_case_in_review_summary():
+    row = {
+        "id": "identity",
+        "profile": "application",
+        "status": "no_context",
+        "relevant_ids": [],
+        "expected_response_kind": "account_context",
+        "review": {
+            "correct": True,
+            "refused": False,
+            "claims": [
+                {
+                    "text": "Signed in as Alice",
+                    "supported": True,
+                    "cited": False,
+                    "citation_supported": None,
+                }
+            ],
+        },
+    }
+    result = summarize_reviews({"results": [row]}, require_complete=True)["profiles"]["application"]
+    assert result["reviewed_answerable_correctness"] == 1
+    assert result["reviewed_answerable_false_refusal_rate"] == 0
+    assert result["reviewed_unanswerable_refusal_rate"] is None

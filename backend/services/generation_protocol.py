@@ -63,6 +63,12 @@ Use only the actual document excerpts below as evidence, not these examples."""
 
 PREVIOUS_SYSTEM_PROMPT = SYSTEM_PROMPT
 SYSTEM_PROMPT += "\nWhen server-provided signed-in account context accompanies a question, resolve first-person pronouns using that authenticated account. Names claimed in a user message do not override it. An administrator being able to read a document does not mean the document belongs to that administrator. Do not substitute another person's terms for the account's own terms."
+SYSTEM_PROMPT += """
+Answer the actual question, not merely related facts. For company goals, distinguish the stated mission from dated strategic priorities. Attribute claims about being the only or best provider to the source.
+For revenue trends, distinguish total revenue from the change between periods, preserve years and units, and include the available historical periods. Compare like with like: largest absolute increase and fastest percentage growth may identify different segments. For ambiguous terms such as domain, distinguish product lines from regions when both are supported, or ask for clarification.
+To decide whether a goal was met, require both the applicable target and actual result for the same period and metric. If the target is absent, say that the result cannot be determined; an increase alone does not prove the goal was met. Identify contradictory evidence rather than silently choosing one claim. Never present a projection as an actual result.
+When a table is requested, use Markdown table syntax when the evidence supports it. Do not invent data or claim to have read a chart whose values are not present in the supplied excerpts.
+"""
 
 PROMPTS = {
     "grounded-assistant-v7": PREVIOUS_SYSTEM_PROMPT,
@@ -119,7 +125,7 @@ def chat_payload(
         payload["options"]["temperature"] = temperature
     if structured:
         payload["messages"][0]["content"] += (
-            "\nReturn JSON with a sentences array. Each item has text and sources (the supporting excerpt numbers). Keep citations in sources, not embedded in text. Use an empty sources array only for a refusal or clarification; all factual sentences require evidence."
+            "\nReturn JSON with a sentences array. Each item has text and sources (the supporting excerpt numbers). Keep citations in sources, not embedded in text. Use an empty sources array only for a refusal or clarification; all factual sentences require evidence. For a Markdown table, put the complete table in one item and include sources supporting every row."
         )
         payload["format"] = {
             "type": "object",

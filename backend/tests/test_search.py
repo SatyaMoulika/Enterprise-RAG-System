@@ -90,3 +90,11 @@ def test_metrics_have_known_values_and_do_not_reward_duplicate_hits():
 def test_invalid_limits_are_explicit():
     with pytest.raises(ValueError):
         retrieve_ranked([], "test", None, top_k=5, candidate_k=1)
+
+
+def test_leave_and_pto_queries_match_leave_policy_terms():
+    from services.search import tokens
+
+    assert "leave" in tokens("How many leaves are offered?")
+    assert "leave" in tokens("How many PTO days?")
+    assert "paid" in tokens("PTO")

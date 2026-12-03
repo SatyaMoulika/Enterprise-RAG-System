@@ -1,3 +1,5 @@
+import csv
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,6 +28,45 @@ class ExtractedDocument:
 
 
 class LoaderService:
+    SUPPORTED_EXTENSIONS = (".pdf", ".txt", ".md", ".csv", ".tsv")
+
+    @staticmethod
+    def _delimited_text(path):
+        delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
+        lines = []
+        length = 0
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.reader(source, delimiter=delimiter, strict=True)
+            headers = next(reader, None)
+            if not headers or not any(cell.strip() for cell in headers):
+                raise InvalidDocument("The file needs a header row")
+            for row in reader:
+                if len(row) != len(headers):
+                    raise InvalidDocument(
+                        "Each row must have the same number of columns as the header"
+                    )
+                fields = [
+                    f"{header.strip() or f'Column {index + 1}'}: {cell.strip()}"
+                    for index, (header, cell) in enumerate(zip(headers, row, strict=True))
+                    if cell.strip()
+                ]
+                if fields:
+                    line = "; ".join(fields) + "."
+                    length += len(line) + 2
+                    if length > settings.MAX_TEXT_CHARACTERS:
+                        raise UploadTooLarge("Extracted document exceeds the text limit")
+                    lines.append(line)
+        return "\n\n".join(lines)
+
+    @staticmethod
+    def _visual_text(description):
+        """Repeat the derived-content label so separately retrieved units retain it."""
+        label = "Machine-generated visual description; verify against the original page: "
+        parts = textwrap.wrap(
+            description, width=250, break_long_words=False, break_on_hyphens=False
+        )
+        return "\n\n".join(label + part for part in parts)
+
     @staticmethod
     def _table_text(page):
         """Represent rows with headers repeated so chunk boundaries retain relationships."""
@@ -51,8 +92,10 @@ class LoaderService:
         path = Path(file_path)
         warnings = []
         try:
-            if path.suffix.lower() == ".txt":
+            if path.suffix.lower() in {".txt", ".md"}:
                 pages = [SourcePage(None, path.read_text(encoding="utf-8-sig"))]
+            elif path.suffix.lower() in {".csv", ".tsv"}:
+                pages = [SourcePage(None, LoaderService._delimited_text(path))]
             elif path.suffix.lower() == ".pdf":
                 reader = PdfReader(path)
                 if reader.is_encrypted:
@@ -76,10 +119,7 @@ class LoaderService:
                     if tables[number - 1]:
                         part += "\n\n" + tables[number - 1]
                     if descriptions[number - 1]:
-                        part += (
-                            "\n\nMachine-generated visual description; verify against the original page: "
-                            + descriptions[number - 1]
-                        )
+                        part += "\n\n" + LoaderService._visual_text(descriptions[number - 1])
                     size += len(part) + 2
                     if size > settings.MAX_TEXT_CHARACTERS:
                         raise UploadTooLarge("Extracted document exceeds the text limit")
@@ -96,12 +136,12 @@ class LoaderService:
                     "PDF extraction preserves text, not visual layout. Verify tables, columns and image content against the source."
                 )
             else:
-                raise InvalidDocument("Only UTF-8 .txt and text-based .pdf files are supported")
+                raise InvalidDocument("Only PDF, TXT, Markdown, CSV and TSV files are supported")
         except (InvalidDocument, UploadTooLarge):
             raise
         except Exception as exc:
             raise InvalidDocument(
-                "The document could not be read; use a valid UTF-8 TXT or text-based PDF"
+                "The document could not be read; check its format and UTF-8 encoding"
             ) from exc
         result = ExtractedDocument(pages, warnings)
         if len(result.text) > settings.MAX_TEXT_CHARACTERS:

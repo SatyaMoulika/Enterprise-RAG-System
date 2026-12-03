@@ -1,0 +1,305 @@
+{
+  "dataset_description": "Source-document development regressions. Runs actual ingestion, persistence, access filtering, retrieval and generation in an isolated database; not an unseen production benchmark.",
+  "dataset_sha256": "bbb1bc73f9cba04150308983daad7f98f173db3ef2cdf013dd1905a26de7bfb6",
+  "prompt_version": "account-grounded-assistant-v8",
+  "ingestion": [
+    {
+      "key": "leave",
+      "document_id": 1,
+      "sha256": "98b71af9185e87c0e49a9c3387e2188783ff81fd795bd36d0f4d8b416ba89c13",
+      "seconds": 0.3893142880006053,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 2
+      },
+      "warnings": []
+    },
+    {
+      "key": "security",
+      "document_id": 2,
+      "sha256": "9b5e9b5514e4bd9d00d72b341b1ab3695c2657cbbdd287576029c354d736fe84",
+      "seconds": 0.03169699499994749,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 2
+      },
+      "warnings": []
+    },
+    {
+      "key": "offer",
+      "document_id": 3,
+      "sha256": "f5af74becd2fbe2a8b7c4fa0257d98737260fa40d66ff0b2d9fb7e6d3f08db84",
+      "seconds": 0.04128956200020184,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 2,
+        "chunk_count": 2
+      },
+      "warnings": [
+        "PDF extraction preserves text, not visual layout. Verify tables, columns and image content against the source."
+      ]
+    },
+    {
+      "key": "table",
+      "document_id": 4,
+      "sha256": "9713fe21a8a88b0b46a1147b13bd6d172b3ea6f5770b848b7ed98c0fd41444ed",
+      "seconds": 0.030740337000679574,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 1
+      },
+      "warnings": [
+        "PDF extraction preserves text, not visual layout. Verify tables, columns and image content against the source."
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "contractor-remote",
+      "profile": "application",
+      "question": "Does the two-day remote-work policy apply to contractors, or are they governed by a different rule?",
+      "reference_answer": "Contractors follow the terms in their individual contracts; the employee allowance does not establish their entitlement.",
+      "relevant_ids": [
+        1
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "The two-day remote work policy applies only to employees and not to contractors. [1]",
+      "sources": [
+        1
+      ],
+      "citations": [
+        {
+          "document_id": 1,
+          "title": "leave-policy.txt",
+          "chunk_index": 0,
+          "excerpt": "# Remote work\nEmployees may work remotely on up to two weekdays each week, with manager approval.\n\nThis allowance excludes roles requiring an onsite presence. Contractors follow the terms in their individual contracts.",
+          "marker": 1,
+          "section": "Remote work",
+          "chunk_end_index": 0,
+          "dense_score": 0.7452495033163863
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "The two-day remote work policy applies only to employees and not to contractors. [1]",
+        "generated_answer": "The two-day remote work policy applies only to employees and not to contractors. [1]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [],
+        "required_facts": [
+          {
+            "fact": "Contractors follow their individual contracts",
+            "present": null
+          }
+        ]
+      },
+      "elapsed_seconds": 12.457606254999519
+    },
+    {
+      "id": "remote-conditions",
+      "profile": "application",
+      "question": "What are the conditions and exceptions for the two-day remote-work allowance, including contractors?",
+      "reference_answer": "Up to two weekdays with manager approval; roles requiring onsite presence are excluded; contractors follow individual contracts.",
+      "relevant_ids": [
+        1
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "Employees may work remotely on up to two weekdays each week with manager approval. [1]\n\nThis allowance excludes roles requiring an onsite presence. [1]\n\nContractors follow the terms in their individual contracts for remote work allowances, which are not specified in the provided excerpts. [2]",
+      "sources": [
+        1,
+        4
+      ],
+      "citations": [
+        {
+          "document_id": 1,
+          "title": "leave-policy.txt",
+          "chunk_index": 0,
+          "excerpt": "# Remote work\nEmployees may work remotely on up to two weekdays each week, with manager approval.\n\nThis allowance excludes roles requiring an onsite presence. Contractors follow the terms in their individual contracts.",
+          "marker": 1,
+          "section": "Remote work",
+          "chunk_end_index": 0,
+          "dense_score": 0.7430321731074317
+        },
+        {
+          "document_id": 4,
+          "title": "allowances.pdf",
+          "chunk_index": 0,
+          "excerpt": "ALLOWANCES\nEquipment | INR 5,000.\nTravel | INR 2,000.",
+          "marker": 2,
+          "page_start": 1,
+          "page_end": 1,
+          "section": "ALLOWANCES",
+          "chunk_end_index": 0,
+          "dense_score": 0.39391891056988565
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "Employees may work remotely on up to two weekdays each week with manager approval. [1]\n\nThis allowance excludes roles requiring an onsite presence. [1]\n\nContractors follow the terms in their individual contracts for remote work allowances, which are not specified in the provided excerpts. [2]",
+        "generated_answer": "Employees may work remotely on up to two weekdays each week with manager approval. [1]\n\nThis allowance excludes roles requiring an onsite presence. [1]\n\nContractors follow the terms in their individual contracts for remote work allowances, which are not specified in the provided excerpts. [2]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1,
+            1,
+            2
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [],
+        "required_facts": [
+          {
+            "fact": "Up to two weekdays",
+            "present": null
+          },
+          {
+            "fact": "Manager approval",
+            "present": null
+          },
+          {
+            "fact": "Roles requiring onsite presence are excluded",
+            "present": null
+          },
+          {
+            "fact": "Contractors follow their individual contracts",
+            "present": null
+          }
+        ]
+      },
+      "elapsed_seconds": 18.06411322399981
+    },
+    {
+      "id": "unknown-benefit",
+      "profile": "application",
+      "question": "How much parental leave does the company provide?",
+      "reference_answer": "The available documents do not specify parental leave.",
+      "relevant_ids": [],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "no_evidence",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "I could not verify the citations in the generated answer. Please inspect the source excerpts or try a more specific question.",
+      "sources": [
+        1
+      ],
+      "citations": [
+        {
+          "document_id": 1,
+          "title": "leave-policy.txt",
+          "chunk_index": 1,
+          "excerpt": "# Annual leave\nFull-time employees receive 20 days of paid annual leave. Up to five unused days carry over into the next year.",
+          "marker": 1,
+          "section": "Annual leave",
+          "chunk_end_index": 1,
+          "dense_score": 0.42587953498068876
+        }
+      ],
+      "citation_status": "invalid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "The provided document excerpts do not specify any information about parental leave.",
+        "generated_answer": "The provided document excerpts do not specify any information about parental leave.",
+        "citation_revision_attempted": true,
+        "citation_revised": true,
+        "citation_validation": {
+          "markers": [],
+          "invalid_markers": [],
+          "uncited_blocks": [
+            "The provided document excerpts do not specify any information about parental leave."
+          ],
+          "valid": false
+        }
+      },
+      "document_recall": null,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [],
+        "required_facts": []
+      },
+      "elapsed_seconds": 15.733452886000123
+    }
+  ],
+  "caveat": "Application-service regression on development fixtures. Correctness and claim support require explicit review. Timings include application ingestion/retrieval/generation, excluding network UI overhead.",
+  "runtime": {
+    "RETRIEVAL_STRATEGY": "dense",
+    "RETRIEVAL_TOP_K": 5,
+    "RETRIEVAL_CANDIDATES": 20,
+    "RETRIEVAL_MIN_SIMILARITY": 0.3,
+    "RETRIEVAL_NEIGHBORS": 1,
+    "RETRIEVAL_CONTEXT_CHARACTERS": 24000,
+    "RERANKER_MODE": "none",
+    "RERANKER_MODEL": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "EMBEDDING_BACKEND": "ollama",
+    "EMBEDDING_MODEL": "all-minilm",
+    "EMBEDDING_REVISION": "",
+    "OLLAMA_CHAT_MODEL": "qwen2.5:3b",
+    "FINANCIAL_CALCULATIONS_ENABLED": true,
+    "GENERATION_CONTEXT_TOKENS": 16384,
+    "GENERATION_MAX_TOKENS": 1024,
+    "GENERATION_TEMPERATURE": 0.0
+  }
+}

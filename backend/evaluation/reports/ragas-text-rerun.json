@@ -1,0 +1,61 @@
+{
+  "dataset_sha256": "064993063aa22469f0cb32c699cc0595c83e2cd5dea144b9e8e214ce83291e39",
+  "judge_model": "qwen2.5:3b",
+  "ragas_version": "0.4.4",
+  "answer_relevancy_embedding_model": "all-minilm",
+  "context_source": "returned citation excerpts, in retrieval order",
+  "skipped_no_context_or_error": [
+    "private-salary",
+    "unsupported"
+  ],
+  "skipped_details": [
+    {
+      "id": "private-salary",
+      "status": "no_context",
+      "answer_origin": null,
+      "response_kind": "no_evidence"
+    },
+    {
+      "id": "unsupported",
+      "status": "no_context",
+      "answer_origin": null,
+      "response_kind": "no_evidence"
+    }
+  ],
+  "scores": [
+    {
+      "id": "remote-exception",
+      "answer_origin": "model",
+      "metrics": {
+        "llm_context_precision_with_reference": 0.9999999999,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7416269352166314
+      },
+      "manual_review_required": false
+    },
+    {
+      "id": "retention-comparison",
+      "answer_origin": "model",
+      "metrics": {
+        "llm_context_precision_with_reference": 0.9999999999,
+        "context_recall": 1.0,
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9917076018198189
+      },
+      "manual_review_required": false
+    },
+    {
+      "id": "personal-salary",
+      "answer_origin": "deterministic_salary",
+      "metrics": {
+        "llm_context_precision_with_reference": 0.9999999999,
+        "context_recall": 1.0,
+        "faithfulness": 0.0,
+        "answer_relevancy": 0.7463888231849406
+      },
+      "manual_review_required": true
+    }
+  ],
+  "caveat": "LLM-judged development metrics; review independently. No-context and account-context cases require separate evaluation."
+}

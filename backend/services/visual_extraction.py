@@ -50,7 +50,10 @@ def describe_pdf_pages(path):
                         },
                     )
                     response.raise_for_status()
-                    content = response.json()["message"]["content"]
+                    payload = response.json()
+                    if payload.get("done_reason") == "length":
+                        raise ValueError("Visual description was truncated")
+                    content = payload["message"]["content"]
                     if not isinstance(content, str) or not content.strip() or len(content) > 10000:
                         raise ValueError("Invalid visual description")
                     descriptions.append(

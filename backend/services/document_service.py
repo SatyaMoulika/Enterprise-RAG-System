@@ -12,6 +12,7 @@ from models.document import Document
 from models.document_chunk import DocumentChunk
 from repositories.document_repository import DocumentRepository
 from services.indexing_service import prepare_index
+from services.loader_service import LoaderService
 
 
 class DocumentService:
@@ -32,8 +33,8 @@ class DocumentService:
         ):
             raise InvalidDocument("Use a plain filename without path components")
         suffix = Path(filename).suffix.lower()
-        if suffix not in {".txt", ".pdf"}:
-            raise InvalidDocument("Only .txt and .pdf files are supported")
+        if suffix not in LoaderService.SUPPORTED_EXTENSIONS:
+            raise InvalidDocument("Only PDF, TXT, Markdown, CSV and TSV files are supported")
         directory = settings.UPLOAD_DIR / f"enterprise_{enterprise_id}"
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / f"{uuid4().hex}{suffix}"
@@ -200,8 +201,8 @@ class DocumentService:
             )
         # Keep the document identity, grants and active file/index until the worker commits.
         suffix = Path(file.filename or "").suffix.lower()
-        if suffix not in {".txt", ".pdf"}:
-            raise InvalidDocument("Only .txt and .pdf files are supported")
+        if suffix not in LoaderService.SUPPORTED_EXTENSIONS:
+            raise InvalidDocument("Only PDF, TXT, Markdown, CSV and TSV files are supported")
         directory = settings.UPLOAD_DIR / f"enterprise_{enterprise_id}"
         directory.mkdir(parents=True, exist_ok=True)
         path = directory / f"{uuid4().hex}{suffix}"

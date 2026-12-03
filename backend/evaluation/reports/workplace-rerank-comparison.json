@@ -1,0 +1,527 @@
+{
+  "dataset_description": "Synthetic workplace retrieval development set created after initial evaluation; labels require independent review. Not a holdout or production benchmark.",
+  "model": "all-minilm",
+  "embedding_batch_seconds": 0.12637973899836652,
+  "limits": {
+    "candidate_k": 20,
+    "context_characters": 24000,
+    "min_similarity": 0.3
+  },
+  "caveat": "Synthetic retrieval regression only. Ranking time excludes database, embeddings and generation. No faithfulness, answer correctness, citation accuracy or production quality claim.",
+  "reports": [
+    {
+      "strategy": "dense",
+      "reranker": null,
+      "k": 5,
+      "answerable_queries": 12,
+      "unanswerable_queries": 2,
+      "macro_metrics": {
+        "precision": 0.23333333333333336,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0
+      },
+      "unanswerable_empty_result_rate": 0.5,
+      "results": [
+        {
+          "id": "remote-eligibility",
+          "retrieved_ids": [
+            1,
+            9
+          ],
+          "relevant_ids": [
+            1
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.779744004830718
+        },
+        {
+          "id": "remote-contractors",
+          "retrieved_ids": [
+            1
+          ],
+          "relevant_ids": [
+            1
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6272930040722713
+        },
+        {
+          "id": "leave-exact",
+          "retrieved_ids": [
+            2,
+            9,
+            8
+          ],
+          "relevant_ids": [
+            2
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.637076998827979
+        },
+        {
+          "id": "alice-role",
+          "retrieved_ids": [
+            3,
+            4
+          ],
+          "relevant_ids": [
+            3
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6140799960121512
+        },
+        {
+          "id": "alice-location",
+          "retrieved_ids": [
+            4,
+            3
+          ],
+          "relevant_ids": [
+            4
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6168589898152277
+        },
+        {
+          "id": "bob-role",
+          "retrieved_ids": [
+            5
+          ],
+          "relevant_ids": [
+            5
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6156220042612404
+        },
+        {
+          "id": "token-reuse",
+          "retrieved_ids": [
+            6
+          ],
+          "relevant_ids": [
+            6
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.610171991866082
+        },
+        {
+          "id": "retention",
+          "retrieved_ids": [
+            7
+          ],
+          "relevant_ids": [
+            7
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6101780018070713
+        },
+        {
+          "id": "expense-exact",
+          "retrieved_ids": [
+            8
+          ],
+          "relevant_ids": [
+            8
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6134779978310689
+        },
+        {
+          "id": "current-v-archive",
+          "retrieved_ids": [
+            9,
+            2
+          ],
+          "relevant_ids": [
+            2,
+            9
+          ],
+          "metrics": {
+            "precision": 0.4,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6184919911902398
+        },
+        {
+          "id": "response-v-resolution",
+          "retrieved_ids": [
+            10
+          ],
+          "relevant_ids": [
+            10
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6207099941093475
+        },
+        {
+          "id": "multisource",
+          "retrieved_ids": [
+            3,
+            4
+          ],
+          "relevant_ids": [
+            3,
+            4
+          ],
+          "metrics": {
+            "precision": 0.4,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 0.6244949909159914
+        },
+        {
+          "id": "unknown-phone",
+          "retrieved_ids": [],
+          "relevant_ids": [],
+          "metrics": {
+            "precision": null,
+            "recall": null,
+            "mrr": null,
+            "ndcg": null,
+            "empty_result": true
+          },
+          "ranking_ms": 0.5990300123812631
+        },
+        {
+          "id": "unknown-dental",
+          "retrieved_ids": [
+            8
+          ],
+          "relevant_ids": [],
+          "metrics": {
+            "precision": null,
+            "recall": null,
+            "mrr": null,
+            "ndcg": null,
+            "empty_result": false
+          },
+          "ranking_ms": 0.6021080043865368
+        }
+      ]
+    },
+    {
+      "strategy": "dense",
+      "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+      "k": 5,
+      "answerable_queries": 12,
+      "unanswerable_queries": 2,
+      "macro_metrics": {
+        "precision": 0.23333333333333336,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0
+      },
+      "unanswerable_empty_result_rate": 0.5,
+      "results": [
+        {
+          "id": "remote-eligibility",
+          "retrieved_ids": [
+            1,
+            9
+          ],
+          "relevant_ids": [
+            1
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 20541.815754011623
+        },
+        {
+          "id": "remote-contractors",
+          "retrieved_ids": [
+            1
+          ],
+          "relevant_ids": [
+            1
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 6.695283009321429
+        },
+        {
+          "id": "leave-exact",
+          "retrieved_ids": [
+            2,
+            9,
+            8
+          ],
+          "relevant_ids": [
+            2
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 30.99649801151827
+        },
+        {
+          "id": "alice-role",
+          "retrieved_ids": [
+            3,
+            4
+          ],
+          "relevant_ids": [
+            3
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 20.008104998851195
+        },
+        {
+          "id": "alice-location",
+          "retrieved_ids": [
+            4,
+            3
+          ],
+          "relevant_ids": [
+            4
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 12.974611992831342
+        },
+        {
+          "id": "bob-role",
+          "retrieved_ids": [
+            5
+          ],
+          "relevant_ids": [
+            5
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 6.922216998646036
+        },
+        {
+          "id": "token-reuse",
+          "retrieved_ids": [
+            6
+          ],
+          "relevant_ids": [
+            6
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 6.759259995305911
+        },
+        {
+          "id": "retention",
+          "retrieved_ids": [
+            7
+          ],
+          "relevant_ids": [
+            7
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 6.590215998585336
+        },
+        {
+          "id": "expense-exact",
+          "retrieved_ids": [
+            8
+          ],
+          "relevant_ids": [
+            8
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 7.764239999232814
+        },
+        {
+          "id": "current-v-archive",
+          "retrieved_ids": [
+            9,
+            2
+          ],
+          "relevant_ids": [
+            2,
+            9
+          ],
+          "metrics": {
+            "precision": 0.4,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 10.281908005708829
+        },
+        {
+          "id": "response-v-resolution",
+          "retrieved_ids": [
+            10
+          ],
+          "relevant_ids": [
+            10
+          ],
+          "metrics": {
+            "precision": 0.2,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 6.708193992380984
+        },
+        {
+          "id": "multisource",
+          "retrieved_ids": [
+            3,
+            4
+          ],
+          "relevant_ids": [
+            3,
+            4
+          ],
+          "metrics": {
+            "precision": 0.4,
+            "recall": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0,
+            "empty_result": null
+          },
+          "ranking_ms": 11.13440799235832
+        },
+        {
+          "id": "unknown-phone",
+          "retrieved_ids": [],
+          "relevant_ids": [],
+          "metrics": {
+            "precision": null,
+            "recall": null,
+            "mrr": null,
+            "ndcg": null,
+            "empty_result": true
+          },
+          "ranking_ms": 0.6433770031435415
+        },
+        {
+          "id": "unknown-dental",
+          "retrieved_ids": [
+            8
+          ],
+          "relevant_ids": [],
+          "metrics": {
+            "precision": null,
+            "recall": null,
+            "mrr": null,
+            "ndcg": null,
+            "empty_result": false
+          },
+          "ranking_ms": 7.5126049923710525
+        }
+      ]
+    }
+  ]
+}

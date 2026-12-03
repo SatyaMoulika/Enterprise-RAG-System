@@ -12,6 +12,7 @@ from services.personal_document_service import (
     resolve_personal_document,
 )
 from services.prompt_service import PromptService
+from services.query_router import route_query
 from services.retrieval_service import RetrievalService
 from services.salary_calculator import salary_answer
 
@@ -53,6 +54,21 @@ class ChatService:
                 "answer_origin": "account_context",
                 "citation_status": "not_applicable",
             }
+        route = route_query(question)
+        if route.kind != "search":
+            answer = route.response
+            if route.kind == "concept":
+                try:
+                    answer = LLMService.explain_document_concept(question)
+                except ProviderUnavailable:
+                    pass
+            return {
+                "answer": answer,
+                "sources": [],
+                "citations": [],
+                "answer_origin": "assistant_context",
+                "citation_status": "not_applicable",
+            }
         personal = resolve_personal_document(question, enterprise_id, db, user, document_id)
         if personal is not None:
             if personal.message:
@@ -67,15 +83,16 @@ class ChatService:
         generation_question = (
             account_question(question, user, document_id) if personal is not None else question
         )
-        followup = previous_questions and re.match(
+        document_questions = [q for q in previous_questions if route_query(q).kind == "search"]
+        followup = document_questions and re.match(
             r"^\s*(?:and\b|what about\b|how about\b|what (?:is|are) (?:that|it|those|their)\b|(?:does|is|are) (?:it|that|this|those)\b)",
             question,
             re.I,
         )
-        retrieval_question = f"{previous_questions[-1]}\n{question}" if followup else question
+        retrieval_question = f"{document_questions[-1]}\n{question}" if followup else question
         if followup:
             generation_question = (
-                f"Previous user question (context only): {previous_questions[-1]}\n"
+                f"Previous user question (context only): {document_questions[-1]}\n"
                 f"Current question: {generation_question}"
             )
         chunks = RetrievalService.retrieve(
@@ -135,6 +152,29 @@ class ChatService:
             )
         if calculation is None and not validation["valid"]:
             answer = UNVERIFIED_ANSWER
+        financial_review = None
+        if (
+            calculation is None
+            and validation["valid"]
+            and validation["markers"]
+            and re.search(
+                r"\b(?:revenue|sales|profit|income|margin|arr|financial)\b", question, re.I
+            )
+            and re.search(r"\d", re.sub(r"\[\d+\]", "", answer))
+        ):
+            try:
+                financial_review = LLMService.review_financial_answer(
+                    generation_question, PromptService.build_context(chunks), answer
+                )
+            except (ProviderUnavailable, ValueError):
+                financial_review = False
+            if not financial_review:
+                answer = (
+                    "I could not verify the financial comparison against the retrieved excerpts. "
+                    "Please inspect the sources or ask about a specific metric and period."
+                )
+            if review_trace is not None:
+                review_trace["financial_review_passed"] = financial_review
         return {
             "answer": answer,
             "sources": list(dict.fromkeys(c["document_id"] for c in chunks)),
@@ -160,7 +200,9 @@ class ChatService:
                 }
                 for marker, c in enumerate(chunks, 1)
             ],
-            "citation_status": "not_applicable"
+            "citation_status": "unverified"
+            if financial_review is False
+            else "not_applicable"
             if calculation is not None and not validation["markers"]
             else "valid"
             if validation["valid"]

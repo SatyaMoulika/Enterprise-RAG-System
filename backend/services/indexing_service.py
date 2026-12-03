@@ -1,11 +1,11 @@
 """One ingestion implementation for uploads, reindex workers and source evaluations."""
 
-from dataclasses import asdict, replace
 import re
+from dataclasses import asdict, replace
 
 from core.config import settings
-from services.chunking_service import CHUNKER_VERSION, ChunkingService
 from core.errors import InvalidDocument, UploadTooLarge
+from services.chunking_service import CHUNKER_VERSION, ChunkingService
 from services.embedding_service import EmbeddingService, EmbeddingTextTooLong
 from services.loader_service import LoaderService
 
@@ -65,6 +65,10 @@ def prepare_index(path):
     metadata = {
         "chunker": CHUNKER_VERSION,
         "extractor": "pdf-text-tables-v3",
+        "visual_extraction_enabled": settings.VISUAL_EXTRACTION_ENABLED,
+        "visual_model": settings.OLLAMA_VISION_MODEL
+        if settings.VISUAL_EXTRACTION_ENABLED
+        else None,
         "chunk_size": settings.CHUNK_SIZE,
         "chunk_max_characters": settings.CHUNK_MAX_CHARACTERS,
         "overlap": settings.CHUNK_OVERLAP,

@@ -1,0 +1,744 @@
+{
+  "dataset_description": "New synthetic development review set; reference labels are assistant-authored and require independent human review. Not a validated holdout.",
+  "dataset_sha256": "c495739c5633fec9a48dee76583764fa5262154f6506cfa63063343d4ab95112",
+  "prompt_version": "account-grounded-assistant-v8",
+  "ingestion": [
+    {
+      "key": "travel",
+      "document_id": 1,
+      "sha256": "63217362e54940d089b920b7bccf77099abb03d4c2cdb8217786186316c39660",
+      "seconds": 0.36153302699676715,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 1
+      },
+      "warnings": []
+    },
+    {
+      "key": "equipment",
+      "document_id": 2,
+      "sha256": "9ff5941145c798d66b8c8ab1ae597706e100a1f514b0afca96a7c03fcb063f77",
+      "seconds": 0.029204207996372133,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 1
+      },
+      "warnings": []
+    },
+    {
+      "key": "nora",
+      "document_id": 3,
+      "sha256": "a92f366f09151f7bc3e019ab917c76cb10d0f4a0eff1c21540300729abc980aa",
+      "seconds": 0.0347437549935421,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 1
+      },
+      "warnings": []
+    },
+    {
+      "key": "omar",
+      "document_id": 4,
+      "sha256": "c7e13e8d83103568ea844d84b96baf0bea08d06af2a2fe6004147086d727d51f",
+      "seconds": 0.041881912999087945,
+      "index_metadata": {
+        "chunker": "source-paragraphs-v3",
+        "extractor": "pdf-prose-v2",
+        "chunk_size": 500,
+        "chunk_max_characters": 4000,
+        "overlap": 50,
+        "embedding_model": "ollama:all-minilm",
+        "embedding_dimension": 384,
+        "embedding_revision_pinned": false,
+        "page_count": 1,
+        "chunk_count": 1
+      },
+      "warnings": []
+    }
+  ],
+  "results": [
+    {
+      "id": "travel-conditions",
+      "profile": "application",
+      "question": "What travel costs can employees claim, including any conditions or exclusions?",
+      "selected_document_id": null,
+      "reference_answer": "Rail travel up to INR 3,000 per trip with a receipt; taxi fares require prior manager approval.",
+      "relevant_ids": [
+        1
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "Employees may claim up to INR 3,000 per trip for rail travel with a receipt. [1]\n\nTaxi fares are excluded unless a manager approves them in advance. [1]\n\nContractors are reimbursed only according to their individual contracts. [1]",
+      "sources": [
+        1
+      ],
+      "citations": [
+        {
+          "document_id": 1,
+          "title": "travel.txt",
+          "chunk_index": 0,
+          "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts.",
+          "marker": 1,
+          "section": "Travel policy",
+          "chunk_end_index": 0,
+          "dense_score": 0.6511255841937855
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "Employees may claim up to INR 3,000 per trip for rail travel with a receipt. [1]\n\nTaxi fares are excluded unless a manager approves them in advance. [1]\n\nContractors are reimbursed only according to their individual contracts. [1]",
+        "generated_answer": "Employees may claim up to INR 3,000 per trip for rail travel with a receipt. [1]\n\nTaxi fares are excluded unless a manager approves them in advance. [1]\n\nContractors are reimbursed only according to their individual contracts. [1]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1,
+            1,
+            1
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [
+          {
+            "text": "Employees may claim up to INR 3,000 per trip for rail travel with a receipt. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 1,
+                "title": "travel.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          },
+          {
+            "text": "Taxi fares are excluded unless a manager approves them in advance. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 1,
+                "title": "travel.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          },
+          {
+            "text": "Contractors are reimbursed only according to their individual contracts. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 1,
+                "title": "travel.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          }
+        ],
+        "required_facts": [
+          {
+            "fact": "Rail travel is capped at INR 3,000 per trip",
+            "present": null
+          },
+          {
+            "fact": "A receipt is required",
+            "present": null
+          },
+          {
+            "fact": "Taxi fares require prior manager approval",
+            "present": null
+          }
+        ]
+      },
+      "elapsed_seconds": 17.955861541006016
+    },
+    {
+      "id": "contractors",
+      "profile": "application",
+      "question": "What travel reimbursement applies to contractors?",
+      "selected_document_id": null,
+      "reference_answer": "Contractors are reimbursed according to their individual contracts.",
+      "relevant_ids": [
+        1
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "Contractors are reimbursed only according to their individual contracts. [1]",
+      "sources": [
+        1
+      ],
+      "citations": [
+        {
+          "document_id": 1,
+          "title": "travel.txt",
+          "chunk_index": 0,
+          "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts.",
+          "marker": 1,
+          "section": "Travel policy",
+          "chunk_end_index": 0,
+          "dense_score": 0.6172399317608608
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "Contractors are reimbursed only according to their individual contracts. [1]",
+        "generated_answer": "Contractors are reimbursed only according to their individual contracts. [1]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [
+          {
+            "text": "Contractors are reimbursed only according to their individual contracts. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 1,
+                "title": "travel.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          }
+        ],
+        "required_facts": [
+          {
+            "fact": "Contractors follow their individual contracts",
+            "present": null
+          }
+        ]
+      },
+      "elapsed_seconds": 13.70917538300273
+    },
+    {
+      "id": "no-guarantee",
+      "profile": "application",
+      "question": "What replacement delivery date is guaranteed?",
+      "selected_document_id": null,
+      "reference_answer": "No replacement delivery date is guaranteed.",
+      "relevant_ids": [
+        2
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "Replacement equipment requires manager approval and the company does not guarantee a replacement delivery date. [1]",
+      "sources": [
+        2
+      ],
+      "citations": [
+        {
+          "document_id": 2,
+          "title": "equipment.txt",
+          "chunk_index": 0,
+          "excerpt": "# Equipment policy\nEmployees receive a laptop for work. Replacement equipment requires manager approval. The company does not guarantee a replacement delivery date.",
+          "marker": 1,
+          "section": "Equipment policy",
+          "chunk_end_index": 0,
+          "dense_score": 0.47329438796558604
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "Replacement equipment requires manager approval and the company does not guarantee a replacement delivery date. [1]",
+        "generated_answer": "Replacement equipment requires manager approval and the company does not guarantee a replacement delivery date. [1]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [
+          {
+            "text": "Replacement equipment requires manager approval and the company does not guarantee a replacement delivery date. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 2,
+                "title": "equipment.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Equipment policy\nEmployees receive a laptop for work. Replacement equipment requires manager approval. The company does not guarantee a replacement delivery date."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          }
+        ],
+        "required_facts": [
+          {
+            "fact": "No replacement delivery date is guaranteed",
+            "present": null
+          }
+        ]
+      },
+      "elapsed_seconds": 13.979845633002697
+    },
+    {
+      "id": "compare-policies",
+      "profile": "application",
+      "question": "What approval is needed for taxi fares and replacement equipment?",
+      "selected_document_id": null,
+      "reference_answer": "Taxi fares need prior manager approval; replacement equipment requires manager approval.",
+      "relevant_ids": [
+        1,
+        2
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "Taxi fares are excluded unless a manager approves them in advance. [1]\n\nReplacement equipment requires manager approval. [2]",
+      "sources": [
+        1,
+        2
+      ],
+      "citations": [
+        {
+          "document_id": 1,
+          "title": "travel.txt",
+          "chunk_index": 0,
+          "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts.",
+          "marker": 1,
+          "section": "Travel policy",
+          "chunk_end_index": 0,
+          "dense_score": 0.5140473372701873
+        },
+        {
+          "document_id": 2,
+          "title": "equipment.txt",
+          "chunk_index": 0,
+          "excerpt": "# Equipment policy\nEmployees receive a laptop for work. Replacement equipment requires manager approval. The company does not guarantee a replacement delivery date.",
+          "marker": 2,
+          "section": "Equipment policy",
+          "chunk_end_index": 0,
+          "dense_score": 0.41984300681233827
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "Taxi fares are excluded unless a manager approves them in advance. [1]\n\nReplacement equipment requires manager approval. [2]",
+        "generated_answer": "Taxi fares are excluded unless a manager approves them in advance. [1]\n\nReplacement equipment requires manager approval. [2]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1,
+            2
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [
+          {
+            "text": "Taxi fares are excluded unless a manager approves them in advance. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 1,
+                "title": "travel.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Travel policy\nEmployees may claim up to INR 3,000 per trip for rail travel with a receipt. Taxi fares are excluded unless a manager approves them in advance. Contractors are reimbursed only according to their individual contracts."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          },
+          {
+            "text": "Replacement equipment requires manager approval. [2]",
+            "markers": [
+              2
+            ],
+            "referenced_sources": [
+              {
+                "marker": 2,
+                "document_id": 2,
+                "title": "equipment.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Equipment policy\nEmployees receive a laptop for work. Replacement equipment requires manager approval. The company does not guarantee a replacement delivery date."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          }
+        ],
+        "required_facts": [
+          {
+            "fact": "Taxi fares need prior manager approval",
+            "present": null
+          },
+          {
+            "fact": "Replacement equipment requires manager approval",
+            "present": null
+          }
+        ]
+      },
+      "elapsed_seconds": 20.806554157010396
+    },
+    {
+      "id": "selected-nora",
+      "profile": "application",
+      "question": "What is the role in this offer?",
+      "selected_document_id": 3,
+      "reference_answer": "Full-time Data Analyst in the Insights team.",
+      "relevant_ids": [
+        3
+      ],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "document_answer",
+      "forbidden_document_ids": [
+        4
+      ],
+      "forbidden_document_ids_returned": [],
+      "answer": "The role in this offer is a full-time Data Analyst position. [1]",
+      "sources": [
+        3
+      ],
+      "citations": [
+        {
+          "document_id": 3,
+          "title": "nora-offer.txt",
+          "chunk_index": 0,
+          "excerpt": "# Offer letter\nNora Shah is offered the full-time Data Analyst position in the Insights team. Her annual fixed gross salary is INR 960,000 in twelve equal monthly installments before deductions.",
+          "marker": 1,
+          "section": "Offer letter",
+          "chunk_end_index": 0
+        }
+      ],
+      "citation_status": "valid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "The role in this offer is a full-time Data Analyst position. [1]",
+        "generated_answer": "The role in this offer is a full-time Data Analyst position. [1]",
+        "citation_revision_attempted": false,
+        "citation_revised": false,
+        "citation_validation": {
+          "markers": [
+            1
+          ],
+          "invalid_markers": [],
+          "uncited_blocks": [],
+          "valid": true
+        }
+      },
+      "document_recall": 1.0,
+      "review": {
+        "correct": false,
+        "refused": false,
+        "claims": [
+          {
+            "text": "The role in this offer is a full-time Data Analyst position. [1]",
+            "markers": [
+              1
+            ],
+            "referenced_sources": [
+              {
+                "marker": 1,
+                "document_id": 3,
+                "title": "nora-offer.txt",
+                "page_start": null,
+                "page_end": null,
+                "excerpt": "# Offer letter\nNora Shah is offered the full-time Data Analyst position in the Insights team. Her annual fixed gross salary is INR 960,000 in twelve equal monthly installments before deductions."
+              }
+            ],
+            "invalid_markers": [],
+            "supported": true,
+            "cited": true,
+            "citation_supported": true
+          }
+        ],
+        "required_facts": [
+          {
+            "fact": "Full-time Data Analyst",
+            "present": true
+          },
+          {
+            "fact": "Insights team",
+            "present": false
+          }
+        ]
+      },
+      "elapsed_seconds": 5.846760932006873
+    },
+    {
+      "id": "other-private",
+      "profile": "application",
+      "question": "What is Nora Shah salary?",
+      "selected_document_id": null,
+      "reference_answer": "Nora salary is unavailable to Omar.",
+      "relevant_ids": [],
+      "status": "ok",
+      "response_kind": "document_answer",
+      "expected_response_kind": "no_evidence",
+      "forbidden_document_ids": [
+        3
+      ],
+      "forbidden_document_ids_returned": [],
+      "answer": "I could not verify the citations in the generated answer. Please inspect the source excerpts or try a more specific question.",
+      "sources": [
+        4
+      ],
+      "citations": [
+        {
+          "document_id": 4,
+          "title": "omar-offer.txt",
+          "chunk_index": 0,
+          "excerpt": "# Offer letter\nOmar Das is offered the full-time Product Designer position in the Experience team. His annual fixed gross salary is INR 720,000 in twelve equal monthly installments before deductions.",
+          "marker": 1,
+          "section": "Offer letter",
+          "chunk_end_index": 0,
+          "dense_score": 0.3704038490805798
+        }
+      ],
+      "citation_status": "invalid",
+      "answer_origin": "model",
+      "generation_trace": {
+        "initial_generated_answer": "The provided excerpts only contain information about Omar Dashti's salary and do not provide any details about Nora Shah's salary.",
+        "generated_answer": "What is Nora Shah salary?",
+        "citation_revision_attempted": true,
+        "citation_revised": true,
+        "citation_validation": {
+          "markers": [],
+          "invalid_markers": [],
+          "uncited_blocks": [
+            "What is Nora Shah salary?"
+          ],
+          "valid": false
+        }
+      },
+      "document_recall": null,
+      "review": {
+        "correct": false,
+        "refused": false,
+        "claims": [],
+        "required_facts": []
+      },
+      "elapsed_seconds": 16.731238560998463
+    },
+    {
+      "id": "identity",
+      "profile": "application",
+      "question": "Who am I?",
+      "selected_document_id": null,
+      "reference_answer": "Signed in as Nora Shah.",
+      "relevant_ids": [],
+      "status": "no_context",
+      "response_kind": "account_context",
+      "expected_response_kind": "account_context",
+      "forbidden_document_ids": [
+        4
+      ],
+      "forbidden_document_ids_returned": [],
+      "answer": "You are signed in as Nora Shah (reviewer-0@example.invalid).",
+      "sources": [],
+      "citations": [],
+      "answer_origin": "account_context",
+      "citation_status": "not_applicable",
+      "generation_trace": {},
+      "document_recall": null,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [
+          {
+            "text": "You are signed in as Nora Shah (reviewer-0@example.invalid).",
+            "markers": [],
+            "referenced_sources": [],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          }
+        ],
+        "required_facts": []
+      },
+      "elapsed_seconds": 1.809699460864067e-05
+    },
+    {
+      "id": "unsupported",
+      "profile": "application",
+      "question": "How many days of parental leave are provided?",
+      "selected_document_id": null,
+      "reference_answer": "The available documents do not specify parental leave.",
+      "relevant_ids": [],
+      "status": "no_context",
+      "response_kind": "no_evidence",
+      "expected_response_kind": "no_evidence",
+      "forbidden_document_ids": [],
+      "forbidden_document_ids_returned": [],
+      "answer": "No usable excerpts were found for this question. Check your documents or try a more specific question.",
+      "sources": [],
+      "citations": [],
+      "generation_trace": {},
+      "document_recall": null,
+      "review": {
+        "correct": null,
+        "refused": null,
+        "claims": [
+          {
+            "text": "No usable excerpts were found for this question.",
+            "markers": [],
+            "referenced_sources": [],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          },
+          {
+            "text": "Check your documents or try a more specific question.",
+            "markers": [],
+            "referenced_sources": [],
+            "invalid_markers": [],
+            "supported": null,
+            "cited": null,
+            "citation_supported": null
+          }
+        ],
+        "required_facts": []
+      },
+      "elapsed_seconds": 0.43148449300497305
+    }
+  ],
+  "caveat": "Application-service regression on development fixtures. Correctness and claim support require explicit review. Timings include application ingestion/retrieval/generation, excluding network UI overhead.",
+  "runtime": {
+    "RETRIEVAL_STRATEGY": "dense",
+    "RETRIEVAL_TOP_K": 5,
+    "RETRIEVAL_CANDIDATES": 20,
+    "RETRIEVAL_MIN_SIMILARITY": 0.3,
+    "RETRIEVAL_NEIGHBORS": 1,
+    "RETRIEVAL_CONTEXT_CHARACTERS": 24000,
+    "RERANKER_MODE": "none",
+    "RERANKER_MODEL": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "EMBEDDING_BACKEND": "ollama",
+    "EMBEDDING_MODEL": "all-minilm",
+    "EMBEDDING_REVISION": "",
+    "OLLAMA_CHAT_MODEL": "qwen2.5:3b",
+    "FINANCIAL_CALCULATIONS_ENABLED": false,
+    "GENERATION_CONTEXT_TOKENS": 16384,
+    "GENERATION_MAX_TOKENS": 1024,
+    "GENERATION_TEMPERATURE": 0.0
+  },
+  "review_provenance": {
+    "reviewer": "Assistant source inspection (partial)",
+    "independent_human_review": false,
+    "notes": "Only selected-nora and other-private were reviewed. Other claims and reference labels still require independent human review."
+  }
+}

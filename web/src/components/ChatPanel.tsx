@@ -187,7 +187,11 @@ export function ChatPanel({
                     <p className="mt-2 whitespace-pre-wrap text-sm">{turn.question}</p>
                   </div>
                   <Card className="p-6">
-                    <Eyebrow>Document answer</Eyebrow>
+                    <Eyebrow>
+                      {turn.result?.answer_origin === 'assistant_context'
+                        ? 'Assistant answer'
+                        : 'Document answer'}
+                    </Eyebrow>
                     {turn.result ? (
                       <>
                         <MarkdownAnswer
@@ -203,7 +207,7 @@ export function ChatPanel({
                       </div>
                     ) : (
                       <p className="mt-3 text-xs text-muted" role="status">
-                        Searching your documents and preparing an answer…
+                        Preparing an answer…
                       </p>
                     )}
                   </Card>
@@ -271,9 +275,11 @@ export function ChatPanel({
                 {sourceTurn?.result
                   ? sourceTurn.result.answer_origin === 'conversation_context'
                     ? 'This response uses your conversation history. No document passage was needed.'
-                    : sourceTurn.result.answer_origin === 'account_context'
-                      ? 'This response uses your signed-in account or document assignments. No document passage was needed.'
-                      : 'No source documents were returned for this answer.'
+                    : sourceTurn.result.answer_origin === 'assistant_context'
+                      ? 'This is general assistant help. No document search was needed.'
+                      : sourceTurn.result.answer_origin === 'account_context'
+                        ? 'This response uses your signed-in account or document assignments. No document passage was needed.'
+                        : 'No source documents were returned for this answer.'
                   : 'Relevant documents will appear here beside your conversation. Ask a question to get started.'}
               </p>
             )}

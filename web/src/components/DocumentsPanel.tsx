@@ -168,12 +168,12 @@ export function DocumentsPanel({
       return;
     }
     if (!selected) {
-      setError('Choose a PDF or text document first.');
+      setError('Choose a document first.');
       return;
     }
     const extension = selected.name.slice(selected.name.lastIndexOf('.')).toLowerCase();
     if (!limits.allowed_extensions.includes(extension)) {
-      setError('Choose a supported PDF or UTF-8 text document.');
+      setError('Choose a supported document format.');
       return;
     }
     if (selected.size > limits.max_upload_bytes) {
@@ -280,7 +280,7 @@ export function DocumentsPanel({
               </label>
               <p className="mb-4 mt-2 text-xs leading-6 text-muted">
                 {limits
-                  ? `Text-based PDFs and UTF-8 text files, up to ${sizeLabel(limits.max_upload_bytes)}. Scanned PDFs need OCR first.`
+                  ? `Text-based PDFs, TXT, Markdown, CSV and TSV files, up to ${sizeLabel(limits.max_upload_bytes)}. Scanned PDFs need OCR first.`
                   : 'Loading supported upload limits…'}
               </p>
               {limitsError && (
@@ -300,7 +300,7 @@ export function DocumentsPanel({
                   ref={input}
                   id="upload-file"
                   type="file"
-                  accept={limits?.allowed_extensions.join(',') || '.pdf,.txt'}
+                  accept={limits?.allowed_extensions.join(',') || '.pdf,.txt,.md,.csv,.tsv'}
                   disabled={!limits || uploading || deleting || uncertain}
                   onChange={(event) => {
                     setSelected(event.target.files?.[0] || null);

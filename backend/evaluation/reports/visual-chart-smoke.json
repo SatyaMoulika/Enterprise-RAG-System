@@ -1,0 +1,9 @@
+{
+  "fixture": "Synthetic bar chart: Q1=10, Q2=20 units, rising trend",
+  "vision_model": "moondream",
+  "embedding_model": "all-minilm",
+  "description": "The image presents a bar graph with two blue bars on the x-axis labeled \"Quarterly Sales (Units)\" and \"Q2\". The y-axis is labeled \"Q2\" as well, indicating that it represents sales for Q2. The graph shows a downward trend in sales from Q1 to Q2, with Q2 being lower than Q1.",
+  "result": "fail",
+  "reason": "The chart rises from Q1 10 to Q2 20; the description reverses the trend and misidentifies labels.",
+  "independent_human_review": false
+}

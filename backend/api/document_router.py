@@ -17,6 +17,7 @@ from services.document_access import (
     validate_access,
 )
 from services.document_service import DocumentService
+from services.loader_service import LoaderService
 
 document_router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -67,7 +68,10 @@ def replace_document(
 
 @document_router.get("/limits", response_model=DocumentLimits)
 def upload_limits(current_user: User = Depends(get_current_user)):
-    return {"allowed_extensions": [".pdf", ".txt"], "max_upload_bytes": settings.MAX_UPLOAD_BYTES}
+    return {
+        "allowed_extensions": list(LoaderService.SUPPORTED_EXTENSIONS),
+        "max_upload_bytes": settings.MAX_UPLOAD_BYTES,
+    }
 
 
 @document_router.get("/list", response_model=list[DocumentResponse])

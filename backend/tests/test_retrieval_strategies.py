@@ -109,3 +109,41 @@ def test_real_model_comparison_requires_explicit_inference_selection():
     )
     assert result.returncode == 2
     assert "--allow-inference" in result.stderr
+
+
+def test_rerank_comparison_requires_explicit_download_permission():
+    script = Path(__file__).resolve().parents[1] / "scripts/evaluate_retrieval.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--rerank-model", "example"], capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert "--allow-model-download" in result.stderr
+
+
+def test_rerank_comparison_preserves_candidate_pool(monkeypatch, capsys):
+    import importlib.util
+
+    from services import reranking_service
+
+    script = Path(__file__).resolve().parents[1] / "scripts/evaluate_retrieval.py"
+    spec = importlib.util.spec_from_file_location("retrieval_eval", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    calls = []
+
+    def rerank(question, candidates, model):
+        calls.append((question, [c.id for c in candidates], model))
+        return candidates
+
+    monkeypatch.setattr(reranking_service, "rerank_chunks", rerank)
+    monkeypatch.setattr(
+        sys, "argv", [str(script), "--rerank-model", "example", "--allow-model-download"]
+    )
+    module.main()
+    report = json.loads(capsys.readouterr().out)
+    plain, reranked = report["reports"]
+    assert plain["reranker"] is None and reranked["reranker"] == "example"
+    assert len(calls) == len(plain["results"])
+    assert [r["retrieved_ids"] for r in plain["results"]] == [
+        r["retrieved_ids"] for r in reranked["results"]
+    ]

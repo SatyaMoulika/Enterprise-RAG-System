@@ -1,0 +1,36 @@
+{
+  "dataset_sha256": "af674571a34daa6a0b4a7efbb28d2adbb8ab90d21a1cc8d868fd25ed3daab0a8",
+  "judge_model": "qwen2.5:3b",
+  "context_source": "returned citation excerpts, in retrieval order",
+  "skipped_no_context_or_error": [
+    "private-salary",
+    "unsupported"
+  ],
+  "scores": [
+    {
+      "id": "remote-exception",
+      "metrics": {
+        "llm_context_precision_with_reference": 0.9999999999,
+        "context_recall": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "retention-comparison",
+      "metrics": {
+        "llm_context_precision_with_reference": 0.9999999999,
+        "context_recall": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "personal-salary",
+      "metrics": {
+        "llm_context_precision_with_reference": 0.9999999999,
+        "context_recall": 1.0,
+        "faithfulness": 0.0
+      }
+    }
+  ],
+  "caveat": "LLM-judged development metrics; review independently. No-context and account-context cases require separate evaluation."
+}

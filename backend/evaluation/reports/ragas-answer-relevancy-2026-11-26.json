@@ -1,0 +1,31 @@
+{
+  "dataset_sha256": "af674571a34daa6a0b4a7efbb28d2adbb8ab90d21a1cc8d868fd25ed3daab0a8",
+  "judge_model": "qwen2.5:3b",
+  "answer_relevancy_embedding_model": "all-minilm",
+  "context_source": "returned citation excerpts, in retrieval order",
+  "skipped_no_context_or_error": [
+    "private-salary",
+    "unsupported"
+  ],
+  "scores": [
+    {
+      "id": "remote-exception",
+      "metrics": {
+        "answer_relevancy": 0.7398705432533902
+      }
+    },
+    {
+      "id": "retention-comparison",
+      "metrics": {
+        "answer_relevancy": 1.0
+      }
+    },
+    {
+      "id": "personal-salary",
+      "metrics": {
+        "answer_relevancy": 0.7463888231849406
+      }
+    }
+  ],
+  "caveat": "LLM-judged development metrics; review independently. No-context and account-context cases require separate evaluation."
+}
