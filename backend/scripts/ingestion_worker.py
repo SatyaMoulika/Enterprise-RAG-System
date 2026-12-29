@@ -1,6 +1,7 @@
 """Durable database queue; isolate each parse/index job in a bounded subprocess."""
 
 import argparse
+import logging
 import os
 import resource
 import signal
@@ -23,6 +24,7 @@ from services.document_service import DocumentService  # noqa: E402
 
 
 def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--once", action="store_true", help="Drain currently queued jobs, then exit"

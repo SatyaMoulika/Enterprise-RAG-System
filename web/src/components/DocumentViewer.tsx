@@ -52,7 +52,7 @@ export function DocumentViewer({
       className="my-5 rounded-xl border border-line bg-soft/30 p-5"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">{document.title}</h2>
+        <h2 className="min-w-0 break-all text-lg font-bold">{document.title}</h2>
         <Button variant="ghost" onClick={onClose}>
           Close preview
         </Button>
@@ -67,7 +67,7 @@ export function DocumentViewer({
             Download document
           </a>
           {text !== null ? (
-            <pre className="mt-4 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-lg bg-surface p-4 text-sm">
+            <pre className="mt-4 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-4 text-sm">
               {text}
             </pre>
           ) : document.title.toLowerCase().endsWith('.pdf') ? (

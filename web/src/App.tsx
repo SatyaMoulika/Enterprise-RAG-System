@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Eyebrow, ThemeProvider } from '@portfolio/porcelain-azure';
 import { ApiClient } from './api/client';
 import type { DocumentRecord, User } from './api/types';
@@ -20,6 +20,9 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
   const [membersCount, setMembersCount] = useState<number | null>(null);
   const [uploadRequest, setUploadRequest] = useState(0);
   const [view, setView] = useState('overview');
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const navigationToggle = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLElement>(null);
   const [documents, setDocuments] = useState<DocumentRecord[] | null>(null);
   const [overviewError, setOverviewError] = useState('');
   const documentsChanged = useCallback((items: DocumentRecord[] | null, error = '') => {
@@ -66,15 +69,55 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
             type="button"
             aria-label="Atlas home"
             className="rounded-lg text-left focus-visible:outline-2 focus-visible:outline-azure"
-            onClick={() => setView('overview')}
+            onClick={() => {
+              setView('overview');
+              setNavigationOpen(false);
+            }}
           >
             <AtlasLogo />
           </button>
         </div>
-        <AccountMenu user={profile} api={api} onUpdated={setProfile} onSignOut={onSignOut} />
+        <div className="flex items-center gap-2">
+          <button
+            ref={navigationToggle}
+            type="button"
+            aria-label={navigationOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={navigationOpen}
+            aria-controls="workspace-navigation"
+            onClick={() => setNavigationOpen((open) => !open)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-soft text-azure md:hidden"
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              {navigationOpen ? (
+                <path d="M6 6l12 12M18 6L6 18" />
+              ) : (
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
+          </button>
+          <AccountMenu user={profile} api={api} onUpdated={setProfile} onSignOut={onSignOut} />
+        </div>
       </header>
-      <div className="flex-1 md:grid md:grid-cols-[240px_minmax(0,1fr)]">
-        <aside aria-label="Organisation navigation" className="border-r border-line bg-[#F2F7FD]">
+      <div className="min-w-0 flex-1 md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+        <aside
+          aria-label="Organisation navigation"
+          className={`${navigationOpen ? 'block' : 'hidden'} border-b border-line bg-[#F2F7FD] md:block md:border-b-0 md:border-r`}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && navigationOpen) {
+              setNavigationOpen(false);
+              navigationToggle.current?.focus();
+            }
+          }}
+        >
           <div className="hidden border-b border-line p-5 md:block">
             <Eyebrow className="break-words">{organisationName}</Eyebrow>
             <div className="mt-3">
@@ -82,8 +125,9 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
             </div>
           </div>
           <nav
+            id="workspace-navigation"
             aria-label="Workspace navigation"
-            className="flex gap-1 overflow-auto px-3 py-4 md:block md:space-y-1"
+            className="grid grid-cols-2 gap-1 px-3 py-2 md:block md:space-y-1 md:py-4"
           >
             {[
               { id: 'overview', label: 'Overview', icon: <NavigationIcon name="overview" /> },
@@ -99,9 +143,11 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
                 aria-current={view === item.id ? 'page' : undefined}
                 onClick={() => {
                   setView(item.id);
+                  if (navigationOpen) main.current?.focus();
+                  setNavigationOpen(false);
                   if (item.id === 'documents') membersChanged();
                 }}
-                className={`flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl border px-3.5 py-3 text-sm transition md:w-full ${view === item.id ? 'border-line bg-surface font-bold text-azure' : 'border-transparent font-semibold text-muted hover:bg-surface/60'}`}
+                className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition md:w-full md:gap-3 md:px-3.5 md:py-3 ${view === item.id ? 'border-line bg-surface font-bold text-azure' : 'border-transparent font-semibold text-muted hover:bg-surface/60'}`}
               >
                 {item.icon}
                 {item.label}
@@ -115,7 +161,12 @@ function Workspace({ session, onSignOut }: { session: Session; onSignOut: () => 
             </div>
           )}
         </aside>
-        <main id="workspace-main" className="min-w-0 bg-[#F6FAFE] p-5 sm:p-8 lg:p-10">
+        <main
+          ref={main}
+          tabIndex={-1}
+          id="workspace-main"
+          className="min-w-0 bg-[#F6FAFE] p-4 sm:p-8 lg:p-10"
+        >
           {view === 'overview' && (
             <OverviewPanel
               user={profile}

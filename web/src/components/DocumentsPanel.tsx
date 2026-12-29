@@ -306,7 +306,7 @@ export function DocumentsPanel({
                     setSelected(event.target.files?.[0] || null);
                     setError('');
                   }}
-                  className="min-w-0 flex-1 rounded-lg border border-line bg-surface p-3 text-xs file:mr-3 file:rounded file:border-0 file:bg-soft file:px-3 file:py-2 file:text-azure"
+                  className="min-w-0 w-full rounded-lg border border-line bg-surface p-3 text-xs file:mr-3 file:rounded file:border-0 file:bg-soft file:px-3 file:py-2 file:text-azure sm:w-auto sm:flex-1"
                 />
                 <Button
                   type="submit"
@@ -390,7 +390,7 @@ export function DocumentsPanel({
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <label className="min-w-0 flex-1 text-xs font-semibold">
               Find a document
               <input
@@ -467,7 +467,7 @@ export function DocumentsPanel({
               onChange={setEditAccess}
               disabled={savingAccess}
             />
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={savingAccess}>
                 Save access
               </Button>
@@ -508,7 +508,7 @@ export function DocumentsPanel({
               .map((document) => (
                 <li key={document.id}>
                   <Card className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                       <div className="mb-2 flex items-center gap-2">
                         <span aria-hidden="true" className="text-azure">
                           ▤

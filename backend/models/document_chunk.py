@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, Text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, Integer, Text
 from sqlalchemy.sql import func
 
 from database.base import Base
@@ -6,6 +6,9 @@ from database.base import Base
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
+    __table_args__ = (
+        Index("ix_document_chunks_document_chunk_index", "document_id", "chunk_index"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
 

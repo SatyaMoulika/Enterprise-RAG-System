@@ -21,6 +21,9 @@ def test_upgrade_from_empty_then_downgrade_disposable_database(tmp_path, monkeyp
     assert {"embedding", "embedding_model"} <= {
         c["name"] for c in inspector.get_columns("document_chunks")
     }
+    assert "ix_document_chunks_document_chunk_index" in {
+        index["name"] for index in inspector.get_indexes("document_chunks")
+    }
     engine.dispose()
     command.check(config)
     command.downgrade(config, "base")

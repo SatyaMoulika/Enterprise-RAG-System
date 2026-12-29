@@ -23,7 +23,7 @@ const citations = [
   },
 ];
 
-it('shows cited document cards without rendering chunks or extracted text', async () => {
+it('shows cited and retrieved documents without displaying their excerpts', async () => {
   const user = userEvent.setup();
   render(
     <SourceDocuments

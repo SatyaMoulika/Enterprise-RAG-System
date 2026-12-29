@@ -12,6 +12,14 @@ interface Turn {
   result?: Answer;
   error?: string;
 }
+const suggestions = [
+  { category: 'Compensation', question: 'What is the salary offered to me?' },
+  {
+    category: 'Company policy',
+    question: 'How many PTO days are included in the employee handbook?',
+  },
+  { category: 'Security', question: 'Who has access to restricted security documents?' },
+];
 export function ChatPanel({
   api,
   onOpenDocuments,
@@ -81,9 +89,19 @@ export function ChatPanel({
       }
     }
   }
+  const hasCitations = (turn: Turn) => {
+    if (!turn.result) return false;
+    const markers = new Set(
+      [...turn.result.answer.matchAll(/(?<!!)\[(\d+)\](?!\()/g)].map((match) => Number(match[1])),
+    );
+    return turn.result.citations.some((citation, index) =>
+      markers.has(citation.marker ?? index + 1),
+    );
+  };
   const sourceTurn =
-    (activeCitation && turns.find((turn) => turn.id === activeCitation.turn)) ||
-    [...turns].reverse().find((turn) => turn.result);
+    (activeCitation &&
+      turns.find((turn) => turn.id === activeCitation.turn && hasCitations(turn))) ||
+    [...turns].reverse().find(hasCitations);
   return (
     <section aria-labelledby="chat-heading">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -131,10 +149,12 @@ export function ChatPanel({
           onClose={() => setSourcePreview(null)}
         />
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+      <div
+        className={`mx-auto grid items-start gap-6 ${sourceTurn ? 'max-w-6xl lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]' : 'max-w-4xl'}`}
+      >
         <div className="min-w-0">
           {!turns.length ? (
-            <Card className="mb-5 p-6 sm:p-7">
+            <Card className="mb-7 p-6 shadow-sm sm:p-7">
               <div className="grid items-center gap-3 sm:grid-cols-[1fr_150px]">
                 <div>
                   <h2 className="text-lg font-bold">Start with a question.</h2>
@@ -149,24 +169,27 @@ export function ChatPanel({
                 <AIMotion kind="vectors" decorative className="hidden h-36 sm:block" />
               </div>
               <div className="mt-6 border-t border-line/50 pt-4">
-                <p className="text-xs font-semibold uppercase text-muted">Suggested questions</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {[
-                    'What is the salary offered to me?',
-                    'How many PTO days are included in the employee handbook?',
-                    'Who has access to restricted security documents?',
-                  ].map((suggestion) => (
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Suggested questions
+                </p>
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                  {suggestions.map((suggestion) => (
                     <button
-                      key={suggestion}
+                      key={suggestion.category}
                       type="button"
-                      className="rounded-xl border border-line bg-soft/50 px-3 py-2 text-left text-xs hover:bg-soft"
+                      className="flex min-h-24 flex-col items-start justify-between gap-4 rounded-xl border border-line bg-soft/40 p-3.5 text-left text-xs transition hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure"
                       onClick={() => {
-                        setQuestion(suggestion);
+                        setQuestion(suggestion.question);
                         setValidation('');
                         input.current?.focus();
                       }}
                     >
-                      {suggestion}
+                      <span className="font-semibold uppercase text-azure">
+                        {suggestion.category}
+                      </span>
+                      <span className="font-semibold leading-5 text-ink">
+                        {suggestion.question}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -182,11 +205,11 @@ export function ChatPanel({
             >
               {turns.map((turn) => (
                 <article key={turn.id} className="space-y-3">
-                  <div className="ml-auto max-w-[86%] rounded-2xl border border-line/60 bg-soft p-5">
+                  <div className="ml-auto w-fit max-w-[min(85%,40rem)] break-words rounded-2xl border border-[#a9cbe8] bg-[#deefff] p-5">
                     <Eyebrow>Your question</Eyebrow>
                     <p className="mt-2 whitespace-pre-wrap text-sm">{turn.question}</p>
                   </div>
-                  <Card className="p-6">
+                  <Card className="mr-auto w-fit max-w-[min(85%,48rem)] break-words p-6">
                     <Eyebrow>
                       {turn.result?.answer_origin === 'assistant_context'
                         ? 'Assistant answer'
@@ -207,7 +230,7 @@ export function ChatPanel({
                       </div>
                     ) : (
                       <p className="mt-3 text-xs text-muted" role="status">
-                        Preparing an answer…
+                        Preparing your answer…
                       </p>
                     )}
                   </Card>
@@ -215,27 +238,41 @@ export function ChatPanel({
               ))}
             </div>
           )}
-          <form onSubmit={ask} className="rounded-xl border border-line bg-surface p-6">
-            <label htmlFor="question" className="mb-2 block text-xs font-semibold">
-              Your question
-            </label>
+          <form
+            onSubmit={ask}
+            className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="question" className="block text-xs font-semibold">
+                Your question
+              </label>
+              <span className="text-xs text-muted">
+                Press Enter to ask · Shift+Enter for new line
+              </span>
+            </div>
             <textarea
               ref={input}
               id="question"
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (question.trim() && !busy) event.currentTarget.form?.requestSubmit();
+                }
+              }}
               maxLength={2000}
               rows={3}
               disabled={busy}
-              placeholder="What would you like to know?"
-              className="w-full resize-y rounded-lg border border-line bg-canvas p-3 text-sm text-ink placeholder:text-muted disabled:opacity-60"
+              placeholder="What would you like to know about your offer letter, PTO, or policies?"
+              className="w-full resize-y rounded-xl border border-line bg-soft/25 p-4 text-sm text-ink placeholder:text-muted focus:border-azure focus:outline-2 focus:outline-offset-2 focus:outline-azure/40 disabled:opacity-60"
             />
             {validation && (
               <p role="alert" className="mt-2 text-xs text-[#883C3C]">
                 {validation}
               </p>
             )}
-            <div className="mt-3 flex items-center justify-between gap-4">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
               <span className="text-[10px] text-muted">
                 {question.length}/2000 · Answers can be mistaken; verify the sources.
               </span>
@@ -245,46 +282,32 @@ export function ChatPanel({
             </div>
           </form>
         </div>
-        <aside aria-label="Source documents" className="min-w-0 lg:sticky lg:top-20">
-          <Card className="p-6">
-            <Eyebrow>Source documents</Eyebrow>
-            {sourceTurn?.result?.citations.length ? (
-              <>
-                <p className="mt-2 break-words text-xs leading-6 text-muted">
-                  Sources for: {sourceTurn.question}
-                </p>
-                <SourceDocuments
-                  key={sourceTurn.id}
-                  citations={sourceTurn.result.citations}
-                  answer={sourceTurn.result.answer}
-                  activation={activeCitation}
-                  activeMarker={
-                    activeCitation?.turn === sourceTurn.id ? activeCitation.marker : undefined
-                  }
-                  onOpenSource={(source) =>
-                    setSourcePreview({
-                      id: source.document_id,
-                      title: source.title,
-                      page: source.page_start,
-                    })
-                  }
-                />
-              </>
-            ) : (
-              <p className="mt-3 text-sm leading-6 text-muted">
-                {sourceTurn?.result
-                  ? sourceTurn.result.answer_origin === 'conversation_context'
-                    ? 'This response uses your conversation history. No document passage was needed.'
-                    : sourceTurn.result.answer_origin === 'assistant_context'
-                      ? 'This is general assistant help. No document search was needed.'
-                      : sourceTurn.result.answer_origin === 'account_context'
-                        ? 'This response uses your signed-in account or document assignments. No document passage was needed.'
-                        : 'No source documents were returned for this answer.'
-                  : 'Relevant documents will appear here beside your conversation. Ask a question to get started.'}
+        {sourceTurn?.result && (
+          <aside aria-label="Source documents" className="min-w-0 lg:sticky lg:top-20">
+            <Card className="p-6">
+              <Eyebrow>Source documents</Eyebrow>
+              <p className="mt-2 break-words text-xs leading-6 text-muted">
+                Sources for: {sourceTurn.question}
               </p>
-            )}
-          </Card>
-        </aside>
+              <SourceDocuments
+                key={sourceTurn.id}
+                citations={sourceTurn.result.citations}
+                answer={sourceTurn.result.answer}
+                activation={activeCitation}
+                activeMarker={
+                  activeCitation?.turn === sourceTurn.id ? activeCitation.marker : undefined
+                }
+                onOpenSource={(source) =>
+                  setSourcePreview({
+                    id: source.document_id,
+                    title: source.title,
+                    page: source.page_start,
+                  })
+                }
+              />
+            </Card>
+          </aside>
+        )}
       </div>
     </section>
   );

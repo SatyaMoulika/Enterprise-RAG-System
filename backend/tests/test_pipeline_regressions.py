@@ -1,18 +1,20 @@
 """Failures observed in the pipeline audit, exercised from original source documents."""
 
+from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from core.config import settings
 from core.errors import InvalidDocument, ProviderUnavailable
 from evaluation.answers import summarize_reviews
 from models.document import Document
 from models.document_chunk import DocumentChunk
+from models.enterprise import Enterprise
 from models.user import User
 from services.answer_validation import UNVERIFIED_ANSWER, citation_check
 from services.chunking_service import ChunkingService
@@ -54,6 +56,13 @@ def test_mixed_pdf_cannot_silently_omit_a_scanned_page(monkeypatch, tmp_path):
             ],
         ),
     )
+    monkeypatch.setattr(
+        loader.pdfplumber,
+        "open",
+        lambda _: nullcontext(
+            SimpleNamespace(pages=[SimpleNamespace(extract_tables=lambda: [])] * 2)
+        ),
+    )
     with pytest.raises(InvalidDocument, match="Page 2.*OCR"):
         LoaderService.extract(tmp_path / "mixed.pdf")
 
@@ -70,6 +79,13 @@ def test_blank_pdf_page_is_recorded_in_warnings(monkeypatch, tmp_path):
                 SimpleNamespace(extract_text=lambda: "", images=[]),
                 SimpleNamespace(extract_text=lambda: "Readable second page.", images=[]),
             ],
+        ),
+    )
+    monkeypatch.setattr(
+        loader.pdfplumber,
+        "open",
+        lambda _: nullcontext(
+            SimpleNamespace(pages=[SimpleNamespace(extract_tables=lambda: [])] * 2)
         ),
     )
     result = LoaderService.extract(tmp_path / "blank.pdf")
@@ -95,6 +111,78 @@ def test_section_expansion_never_crosses_a_heading(client, account, db, monkeypa
     result = RetrievalService.retrieve("approval", db.scalar(select(User)).enterprise_id, db)
     assert "unrestricted" not in result[0]["chunk_text"]
     assert result[0]["section"] == "Current policy"
+
+
+def test_neighbor_expansion_batches_multiple_candidates(db, monkeypatch):
+    from services.indexing_service import embedding_identity
+
+    enterprise = Enterprise(name="Batch test")
+    db.add(enterprise)
+    db.flush()
+    document = Document(enterprise_id=enterprise.id, title="Policy", file_path="policy.txt")
+    db.add(document)
+    db.flush()
+    db.add_all(
+        [
+            DocumentChunk(
+                document_id=document.id,
+                enterprise_id=enterprise.id,
+                chunk_index=i,
+                chunk_text=f"Policy item {i} describes employee approval and office access.",
+                section="Policy",
+                section_key="section-1",
+                embedding=[1.0, 0.0, 0.0],
+                embedding_model=embedding_identity(),
+            )
+            for i in range(8)
+        ]
+    )
+    db.commit()
+    monkeypatch.setattr(EmbeddingService, "embed_query", lambda query: [1.0, 0.0, 0.0])
+    statements = []
+
+    def record_sql(conn, cursor, statement, parameters, context, executemany):
+        if "document_chunks.chunk_index IN" in statement:
+            statements.append(statement)
+
+    event.listen(db.bind, "before_cursor_execute", record_sql)
+    try:
+        result = RetrievalService.retrieve("approval", enterprise.id, db)
+    finally:
+        event.remove(db.bind, "before_cursor_execute", record_sql)
+    assert len(result) > 1
+    assert len(statements) == 1
+    assert all("Policy item" in passage["chunk_text"] for passage in result)
+    assert any(passage.get("chunk_end_index", 0) > passage["chunk_index"] for passage in result)
+
+
+def test_full_document_context_enforces_exact_utf8_budget(db, monkeypatch):
+    from services.prompt_service import PromptService
+    from services.retrieval_service import selected_document_context
+
+    enterprise = Enterprise(name="Context budget test")
+    db.add(enterprise)
+    db.flush()
+    document = Document(enterprise_id=enterprise.id, title="Résumé", file_path="source.txt")
+    db.add(document)
+    db.flush()
+    db.add_all(
+        [
+            DocumentChunk(
+                document_id=document.id, enterprise_id=enterprise.id, chunk_index=i, chunk_text=text
+            )
+            for i, text in enumerate(["café", "second passage"])
+        ]
+    )
+    db.commit()
+    base = select(DocumentChunk, Document.title).join(Document)
+    excerpts = [{"title": "Résumé", "chunk_text": text} for text in ["café", "second passage"]]
+    rendered = PromptService.build_context(excerpts)
+    monkeypatch.setattr(settings, "RETRIEVAL_CONTEXT_CHARACTERS", len(rendered))
+    assert selected_document_context(db, base, len(rendered.encode("utf-8"))) is not None
+    assert selected_document_context(db, base, len(rendered.encode("utf-8")) - 1) is None
+    monkeypatch.setattr(settings, "RETRIEVAL_CONTEXT_CHARACTERS", len(rendered) - 1)
+    assert selected_document_context(db, base, len(rendered.encode("utf-8"))) is None
 
 
 def test_embedding_batches_are_bounded_and_counted(client, account, monkeypatch, tmp_path):
@@ -475,14 +563,80 @@ def test_natural_absence_answer_is_not_mislabeled_as_bad_citation():
     )["valid"]
 
 
-def test_request_metrics_exclude_questions_and_credentials(client, account, caplog):
+def test_chat_response_logs_no_context_answer_but_not_credentials(client, account, caplog):
     import logging
 
+    question = "PRIVATE_QUESTION_NOT_FOR_LOGS"
     with caplog.at_level(logging.INFO, logger="uvicorn.error"):
-        response = client.post(
-            "/chat/generate", headers=account, json={"question": "PRIVATE_QUESTION_NOT_FOR_LOGS"}
-        )
+        response = client.post("/chat/generate", headers=account, json={"question": question})
     assert len(response.headers["X-Request-ID"]) == 32
     assert "route=/chat/generate" in caplog.text
-    assert "PRIVATE_QUESTION_NOT_FOR_LOGS" not in caplog.text
+    response_record = next(
+        record for record in caplog.records if "rag_response " in record.getMessage()
+    )
+    request_record = next(
+        record for record in caplog.records if "request id=" in record.getMessage()
+    )
+    assert question in response_record.getMessage()
+    assert response.json()["answer"] in response_record.getMessage()
+    assert question not in request_record.getMessage()
     assert account["Authorization"] not in caplog.text
+
+
+def test_chat_response_log_escapes_multiline_query_and_answer(client, account, caplog, monkeypatch):
+    import logging
+
+    upload(client, account)
+    question = "When does the office open?\nSecond line"
+    answer = "The office opens at nine [1].\nThe cited source confirms this [1]."
+    monkeypatch.setattr(LLMService, "generate", lambda **kwargs: answer)
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        response = client.post("/chat/generate", headers=account, json={"question": question})
+    assert response.status_code == 200
+    response_record = next(
+        record for record in caplog.records if "rag_response " in record.getMessage()
+    )
+    assert repr(question) in response_record.getMessage()
+    assert repr(answer) in response_record.getMessage()
+    assert "\n" not in response_record.getMessage()
+    assert account["Authorization"] not in caplog.text
+
+
+def test_chat_trace_file_records_retrieval_and_final_answer(
+    client, account, db, monkeypatch, tmp_path
+):
+    import json
+
+    from core.chat_trace import configure_chat_trace_logging
+
+    document_id = upload(
+        client,
+        account,
+        content=b"The office opens at nine and closes at six.",
+    ).json()["id"]
+    question = "When does the office open?"
+    answer = "The office opens at nine [1]."
+    monkeypatch.setattr(LLMService, "generate", lambda **kwargs: answer)
+    trace_path = tmp_path / "traces" / "chat-traces.jsonl"
+    configure_chat_trace_logging(trace_path)
+    try:
+        response = client.post("/chat/generate", headers=account, json={"question": question})
+    finally:
+        configure_chat_trace_logging(None)
+
+    assert response.status_code == 200
+    trace = json.loads(trace_path.read_text(encoding="utf-8").splitlines()[0])
+    assert trace["request_id"] == response.headers["X-Request-ID"]
+    assert trace["enterprise_id"] == db.scalar(select(User)).enterprise_id
+    assert trace["question"] == question
+    assert trace["retrieval_query"] == question
+    assert trace["answer"] == response.json()["answer"] == answer
+    assert trace["initial_generated_answer"] == answer
+    assert trace["answer_origin"] == "model"
+    assert trace["citation_status"] == "valid"
+    assert trace["retrieved_chunks"][0]["document_id"] == document_id
+    assert "opens at nine" in trace["retrieved_chunks"][0]["chunk_text"]
+    assert trace["citations"][0]["document_id"] == document_id
+    assert trace["timings_ms"]["retrieval_ms"] >= 0
+    assert trace["timings_ms"]["generation_ms"] >= 0
+    assert trace["timings_ms"]["total_ms"] >= 0

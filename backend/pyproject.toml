@@ -23,7 +23,11 @@ dependencies = [
 reranking = ["sentence-transformers>=3,<6"]
 local-embeddings = ["sentence-transformers>=3,<6"]
 [dependency-groups]
-dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+dev = [
+    "pytest>=8,<10",
+    "reportlab>=4,<5",
+    "ruff>=0.11,<1",
+]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

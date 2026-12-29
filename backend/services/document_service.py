@@ -1,6 +1,8 @@
+import logging
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
+from time import perf_counter
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -13,6 +15,8 @@ from models.document_chunk import DocumentChunk
 from repositories.document_repository import DocumentRepository
 from services.indexing_service import prepare_index
 from services.loader_service import LoaderService
+
+logger = logging.getLogger("uvicorn.error")
 
 
 class DocumentService:
@@ -76,6 +80,7 @@ class DocumentService:
                 extraction_warnings=warnings,
                 index_metadata=metadata,
                 index_status="queued" if background else "ready",
+                index_queued_at=datetime.now(UTC) if background else None,
             )
             db.add(document)
             db.flush()
@@ -107,6 +112,7 @@ class DocumentService:
             return None
         if document.index_status != "indexing":
             document.index_status = "queued"
+            document.index_queued_at = datetime.now(UTC)
             document.index_error = None
             db.commit()
             db.refresh(document)
@@ -115,6 +121,7 @@ class DocumentService:
     @staticmethod
     def process_next(db, document_id=None):
         """CAS claim supports multiple workers. Existing chunks survive failed rebuilds."""
+        job_started = perf_counter()
         identity = db.scalar(
             select(Document.id)
             .where(
@@ -126,14 +133,21 @@ class DocumentService:
         )
         if identity is None:
             return False
+        queued_at = db.scalar(select(Document.index_queued_at).where(Document.id == identity))
+        claimed_at = datetime.now(UTC)
         claimed = db.execute(
             update(Document)
             .where(Document.id == identity, Document.index_status == "queued")
-            .values(index_status="indexing", index_started_at=datetime.now(UTC))
+            .values(index_status="indexing", index_started_at=claimed_at, index_queued_at=None)
         )
         db.commit()
         if not claimed.rowcount:
             return True
+        if queued_at is not None and queued_at.tzinfo is None:
+            queued_at = queued_at.replace(tzinfo=UTC)
+        queue_wait_ms = (
+            max(0.0, (claimed_at - queued_at).total_seconds() * 1000) if queued_at else None
+        )
         try:
             document = db.get(Document, identity)
             path = Path(document.pending_file_path or document.file_path).resolve()
@@ -164,6 +178,13 @@ class DocumentService:
             document.pending_file_path = None
             document.pending_content_hash = None
             db.commit()
+            logger.info(
+                "rag_stage stage=ingestion_persist status=ready queue_wait_ms=%s "
+                "chunks=%d elapsed_ms=%.1f",
+                "unknown" if queue_wait_ms is None else f"{queue_wait_ms:.1f}",
+                len(indexed),
+                (perf_counter() - job_started) * 1000,
+            )
             if old_path.resolve() != path and old_path.resolve().is_relative_to(base):
                 try:
                     old_path.unlink(missing_ok=True)
@@ -184,6 +205,13 @@ class DocumentService:
                 )
             )
             db.commit()
+            logger.info(
+                "rag_stage stage=ingestion_persist status=failed queue_wait_ms=%s "
+                "elapsed_ms=%.1f error_type=%s",
+                "unknown" if queue_wait_ms is None else f"{queue_wait_ms:.1f}",
+                (perf_counter() - job_started) * 1000,
+                type(exc).__name__,
+            )
         return True
 
     @staticmethod
@@ -221,6 +249,7 @@ class DocumentService:
             document.pending_file_path = str(path)
             document.pending_content_hash = digest.hexdigest()
             document.index_status = "queued"
+            document.index_queued_at = datetime.now(UTC)
             document.index_error = None
             db.commit()
         except Exception:

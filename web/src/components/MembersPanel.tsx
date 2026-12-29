@@ -193,12 +193,14 @@ export function MembersPanel({
               {filtered?.map((member) => (
                 <li key={member.id}>
                   <Card className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="break-all text-sm font-bold">
                           {member.name || member.email}
                         </h3>
-                        {member.name && <span className="text-xs text-muted">{member.email}</span>}
+                        {member.name && (
+                          <span className="break-all text-xs text-muted">{member.email}</span>
+                        )}
                         {member.id === currentUser.id && <Badge className="access-chip">You</Badge>}
                       </div>
                       <p className="mt-2 text-[11px] text-muted">

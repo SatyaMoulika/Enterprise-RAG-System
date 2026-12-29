@@ -42,7 +42,7 @@ export function ConfirmationDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-xl border border-line bg-surface p-6 text-ink shadow-xl"
+      className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6"
     >
       <h2 id={`${id}-title`} className="text-xl font-bold">
         {title}
@@ -51,7 +51,7 @@ export function ConfirmationDialog({
         {children}
       </div>
       {error && <Feedback error>{error}</Feedback>}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button variant="secondary" disabled={busy} onClick={onCancel} autoFocus>
           {uncertain ? 'Close and refresh' : cancelLabel}
         </Button>

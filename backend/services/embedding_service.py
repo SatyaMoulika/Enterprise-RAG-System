@@ -1,10 +1,16 @@
 import math
+from collections import OrderedDict
 from functools import lru_cache
+from hashlib import sha256
+from threading import Lock
 
 import httpx
 
 from core.config import settings
 from core.errors import InvalidDocument, ProviderUnavailable
+
+_query_cache = OrderedDict()
+_query_cache_lock = Lock()
 
 
 class EmbeddingTextTooLong(InvalidDocument):
@@ -84,4 +90,23 @@ class EmbeddingService:
 
     @classmethod
     def embed_query(cls, query: str) -> list[float]:
-        return cls.embed_texts([query])[0]
+        cache_key = (
+            settings.EMBEDDING_BACKEND,
+            settings.EMBEDDING_MODEL,
+            settings.EMBEDDING_REVISION,
+            settings.EMBEDDING_DIMENSION,
+            sha256(query.encode("utf-8")).digest(),
+        )
+        with _query_cache_lock:
+            cached = _query_cache.get(cache_key)
+            if cached is not None:
+                _query_cache.move_to_end(cache_key)
+                return cached.copy()
+
+        vector = cls.embed_texts([query])[0]
+        with _query_cache_lock:
+            _query_cache[cache_key] = vector
+            _query_cache.move_to_end(cache_key)
+            while len(_query_cache) > settings.EMBEDDING_QUERY_CACHE_SIZE:
+                _query_cache.popitem(last=False)
+        return vector.copy()

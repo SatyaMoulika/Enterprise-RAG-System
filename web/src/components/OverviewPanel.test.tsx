@@ -56,7 +56,7 @@ it('shows accurate administrator metrics and sends the question to chat', async 
   await user.click(screen.getByRole('button', { name: 'Ask question' }));
   expect(ask).toHaveBeenCalledWith('What is the policy?');
 });
-it('hides member totals from employees and labels the accessible document count', () => {
+it('hides KPI cards from employees while keeping document tools available', () => {
   render(
     <OverviewPanel
       user={{ ...person, role: 'employee' }}
@@ -71,8 +71,11 @@ it('hides member totals from employees and labels the accessible document count'
     />,
   );
   expect(screen.queryByText('Total members')).not.toBeInTheDocument();
-  expect(screen.getByText('Your documents')).toBeVisible();
-  expect(screen.queryByText('Sources needing OCR')).not.toBeInTheDocument();
+  expect(screen.queryByText('Total documents')).not.toBeInTheDocument();
+  expect(screen.queryByText('Your documents')).not.toBeInTheDocument();
+  expect(screen.queryByText('Failed uploads')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Recent documents' })).toBeVisible();
+  expect(screen.getByLabelText('Your question for Atlas')).toBeVisible();
 });
 it('shows unknown values on unavailable data rather than inventing counts', () => {
   render(

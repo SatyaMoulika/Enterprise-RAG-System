@@ -9,6 +9,7 @@ from services.search import (
     dense_rank,
     reciprocal_rank_fusion,
     retrieve_ranked,
+    stream_candidates,
     tokens,
 )
 
@@ -49,6 +50,22 @@ def test_dense_rejects_bad_vectors_and_normalizes_large_finite_values():
 def test_rrf_uses_ranks_and_deterministic_ties():
     assert reciprocal_rank_fusion([[1, 2], [2, 1]]) == [1, 2]
     assert reciprocal_rank_fusion([[1, 2, 3], [3, 2, 1]])[0] in {1, 3}
+
+
+def test_hybrid_lexical_pass_can_omit_vectors_without_changing_ranking():
+    from dataclasses import replace
+
+    rows = [chunk(1, "General leave", [1, 0]), chunk(2, "PTO-2026", [0.9, 0.1])]
+    lexical_rows = [replace(row, embedding=None) for row in rows]
+    expected = stream_candidates(lambda: iter(rows), "PTO-2026", [1, 0], strategy="hybrid")
+    actual = stream_candidates(
+        lambda: iter(rows),
+        "PTO-2026",
+        [1, 0],
+        strategy="hybrid",
+        lexical_factory=lambda: iter(lexical_rows),
+    )
+    assert actual == expected
 
 
 def test_hybrid_can_promote_an_exact_identifier_over_a_dense_distractor():

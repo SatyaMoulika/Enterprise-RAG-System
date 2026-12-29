@@ -23,6 +23,7 @@ class Document(Base):
     index_status = Column(String(20), nullable=False, default="ready", server_default="ready")
     index_error = Column(Text, nullable=True)
     index_started_at = Column(DateTime(timezone=True), nullable=True)
+    index_queued_at = Column(DateTime(timezone=True), nullable=True)
 
     visibility = Column(String(20), nullable=False, default="company", server_default="company")
     grants = relationship("DocumentGrant", cascade="all, delete-orphan", lazy="selectin")

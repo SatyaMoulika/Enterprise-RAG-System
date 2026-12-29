@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=proxy_ca \
     elif [ "$RAG_INSTALL_RERANKING" = "false" ]; then uv sync --locked --no-dev; else exit 1; fi
 COPY . .
 RUN groupadd --gid 10001 rag && useradd --uid 10001 --gid rag --create-home rag \
-    && mkdir -p /app/uploads /app/model-cache && chown -R rag:rag /app
+    && mkdir -p /app/uploads /app/model-cache /app/.local-logs && chown -R rag:rag /app
 ENV HF_HOME=/app/model-cache
 USER rag
 EXPOSE 8000

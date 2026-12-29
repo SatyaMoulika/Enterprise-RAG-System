@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from database.session import get_db
@@ -11,7 +11,10 @@ chat_router = APIRouter(prefix="/chat", tags=["Chat"])
 
 @chat_router.post("/generate", response_model=ChatResponse)
 def chat(
-    payload: ChatRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)
+    payload: ChatRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     enterprise_id = current_user.enterprise_id
     result = ChatService.ask(
@@ -21,5 +24,6 @@ def chat(
         user=current_user,
         document_id=payload.document_id,
         previous_questions=payload.previous_questions,
+        request_id=getattr(request.state, "request_id", None),
     )
     return result

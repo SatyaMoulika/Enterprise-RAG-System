@@ -278,7 +278,14 @@ def retrieve_ranked(
 
 
 def stream_candidates(
-    factory, question, query, *, strategy="dense", candidate_k=20, min_similarity=0.0
+    factory,
+    question,
+    query,
+    *,
+    strategy="dense",
+    candidate_k=20,
+    min_similarity=0.0,
+    lexical_factory=None,
 ):
     """Exact rankers with bounded vector memory; the factory opens a fresh DB stream per pass."""
     if strategy not in {"dense", "bm25", "hybrid"} or candidate_k < 1:
@@ -308,7 +315,7 @@ def stream_candidates(
     lexical = []
     if strategy != "dense" and total and terms:
         average = length_sum / total or 1
-        for chunk in factory():
+        for chunk in (lexical_factory or factory)():
             document = Counter(
                 tokens(chunk.title + " " + (chunk.section or "") + " " + chunk.chunk_text)
             )

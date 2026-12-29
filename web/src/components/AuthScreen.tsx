@@ -99,16 +99,16 @@ export function AuthScreen({
   }
   return (
     <main className="grid min-h-dvh w-full lg:grid-cols-2">
-      <section className="auth-intro flex min-h-[440px] flex-col justify-between border-b border-line p-7 sm:p-12 lg:min-h-dvh lg:border-b-0 lg:border-r lg:p-14">
+      <section className="auth-intro flex flex-col justify-between border-b border-line p-5 sm:min-h-[440px] sm:p-12 lg:min-h-dvh lg:border-b-0 lg:border-r lg:p-14">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AtlasLogo />
             <span className="font-editorial text-xs italic text-muted">knowledge</span>
           </div>
         </div>
-        <div className="my-10 max-w-lg lg:my-0">
+        <div className="my-6 max-w-lg sm:my-10 lg:my-0">
           <Eyebrow className="text-azure">Question · Context · Understanding</Eyebrow>
-          <h1 className="mt-4 text-[32px] font-extrabold leading-[1.12] tracking-tight sm:text-[40px]">
+          <h1 className="mt-4 text-[28px] font-extrabold leading-[1.12] tracking-tight sm:text-[40px]">
             Your organisation’s
             <br />
             knowledge,{' '}
@@ -118,7 +118,7 @@ export function AuthScreen({
             Atlas connects personal offer letters, company handbooks and restricted policies in one
             workspace, so you can check answers against their sources.
           </p>
-          <div className="mt-9" aria-hidden="true">
+          <div className="mt-9 hidden sm:block" aria-hidden="true">
             <svg viewBox="0 0 510 155" className="w-full max-w-lg" fill="none">
               <path
                 d="M120 80 C165 80 165 55 210 55 M310 55 C350 55 350 80 390 80"
@@ -213,11 +213,11 @@ export function AuthScreen({
         </div>
       </section>
       <section
-        className="flex items-center justify-center bg-soft/35 p-6 sm:p-10 lg:p-14"
+        className="flex min-w-0 items-center justify-center bg-soft/35 p-4 sm:p-10 lg:p-14"
         aria-label="Account access"
       >
         <Card
-          className={`w-full ${mode === 'register' ? 'max-w-[620px]' : 'max-w-[460px]'} p-7 shadow-xl sm:p-9`}
+          className={`min-w-0 w-full ${mode === 'register' ? 'max-w-[620px]' : 'max-w-[460px]'} p-5 shadow-xl sm:p-9`}
         >
           {mode === 'reset' ? (
             <ResetPasswordPanel

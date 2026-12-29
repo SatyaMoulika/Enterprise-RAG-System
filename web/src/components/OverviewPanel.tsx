@@ -65,37 +65,33 @@ export function OverviewPanel({
           </Button>
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          ...(user.role === 'admin'
-            ? [['Total members', membersCount, 'Accounts in your organisation']]
-            : []),
-          [
-            user.role === 'admin' ? 'Total documents' : 'Your documents',
-            documents?.length,
-            user.role === 'admin' ? 'Documents in your organisation' : 'Documents you can access',
-          ],
-          [
-            'Failed uploads',
-            documents?.filter((document) => document.index_status === 'failed').length,
-            'Uploads needing attention',
-          ],
-        ].map(([label, value, description]) => (
-          <Card key={String(label)} className="p-5">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs font-semibold text-muted">{label}</p>
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-soft text-azure"
-              >
-                {label === 'Total members' ? '♧' : label === 'Failed uploads' ? '!' : '▤'}
-              </span>
-            </div>
-            <p className="mt-3 text-3xl font-bold">{value ?? '—'}</p>
-            <p className="mt-2 text-xs text-muted">{description}</p>
-          </Card>
-        ))}
-      </div>
+      {user.role === 'admin' && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            ['Total members', membersCount, 'Accounts in your organisation'],
+            ['Total documents', documents?.length, 'Documents in your organisation'],
+            [
+              'Failed uploads',
+              documents?.filter((document) => document.index_status === 'failed').length,
+              'Uploads needing attention',
+            ],
+          ].map(([label, value, description]) => (
+            <Card key={String(label)} className="p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-xs font-semibold text-muted">{label}</p>
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-soft text-azure"
+                >
+                  {label === 'Total members' ? '♧' : label === 'Failed uploads' ? '!' : '▤'}
+                </span>
+              </div>
+              <p className="mt-3 text-3xl font-bold">{value ?? '—'}</p>
+              <p className="mt-2 text-xs text-muted">{description}</p>
+            </Card>
+          ))}
+        </div>
+      )}
       <Card className="bg-soft/40 p-5 sm:p-6">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div>
@@ -103,7 +99,7 @@ export function OverviewPanel({
               ✧&nbsp; Ask across personal &amp; company documents
             </h2>
             <form
-              className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface p-1.5 pl-4"
+              className="mt-4 flex flex-col items-stretch gap-2 rounded-xl border border-line bg-surface p-2 sm:flex-row sm:items-center sm:pl-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (quickQuestion.trim()) {
@@ -121,7 +117,7 @@ export function OverviewPanel({
                 onChange={(event) => setQuickQuestion(event.target.value)}
                 maxLength={2000}
                 placeholder="Ask about your offer letter, employee handbook, or access controls..."
-                className="min-w-0 h-10 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
+                className="min-w-0 h-10 w-full flex-1 bg-transparent px-2 text-sm text-ink placeholder:text-muted focus:outline-none sm:px-0"
               />
               <Button type="submit" disabled={!quickQuestion.trim()}>
                 Ask question

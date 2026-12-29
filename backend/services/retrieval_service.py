@@ -1,14 +1,18 @@
+import logging
 import re
+from collections import defaultdict
 from dataclasses import replace
+from time import perf_counter
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import defer
 
 from core.config import settings
 from core.errors import ProviderUnavailable
 from models.document import Document
 from models.document_chunk import DocumentChunk
+from services.chunking_service import TABLE_KEY
 from services.document_access import accessible_documents, require_document_read_access
 from services.embedding_service import EmbeddingService
 from services.generation_protocol import chat_payload, prompt_size
@@ -16,6 +20,8 @@ from services.indexing_service import embedding_identity
 from services.prompt_service import PromptService
 from services.reranking_service import rerank_chunks
 from services.search import SearchChunk, select_context, stream_candidates
+
+logger = logging.getLogger("uvicorn.error")
 
 
 def context_budget(question):
@@ -51,14 +57,15 @@ def selected_document_context(db, base, available_bytes):
         .execution_options(yield_per=64)
     )
     passages = []
+    characters = byte_count = 0
     try:
         for chunk, title in result:
             passages.append(source_chunk(chunk, title, False))
-            text = PromptService.build_context([passage.context() for passage in passages])
-            if (
-                len(text) > settings.RETRIEVAL_CONTEXT_CHARACTERS
-                or len(text.encode("utf-8")) > available_bytes
-            ):
+            text = PromptService.format_excerpt(passages[-1].context(), len(passages))
+            separator = 2 if len(passages) > 1 else 0
+            characters += len(text) + separator
+            byte_count += len(text.encode("utf-8")) + separator
+            if characters > settings.RETRIEVAL_CONTEXT_CHARACTERS or byte_count > available_bytes:
                 return None
     finally:
         result.close()
@@ -117,8 +124,13 @@ def expand_evidence(anchor, neighbors):
         return anchor
     if any(b.chunk_index != a.chunk_index + 1 for a, b in zip(rows, rows[1:])):
         return anchor
+    is_table = anchor.section_key.startswith(TABLE_KEY)
     text = rows[0].chunk_text
     for previous, current in zip(rows, rows[1:]):
+        if is_table:
+            # Drop the repeated header and separator lines.
+            text += "\n" + "\n".join(current.chunk_text.splitlines()[2:])
+            continue
         overlap = 0
         if (
             current.page_start == previous.page_end
@@ -152,6 +164,7 @@ class RetrievalService:
         document_id=None,
         context_question=None,
     ):
+        retrieval_started = perf_counter()
         document = (
             require_document_read_access(db, document_id, enterprise_id, user)
             if document_id is not None
@@ -202,49 +215,78 @@ class RetrievalService:
             else settings.RETRIEVAL_STRATEGY
         )
         try:
+            embedding_started = perf_counter()
             query = None if strategy == "bm25" else EmbeddingService.embed_query(question)
+            embedding_ms = (perf_counter() - embedding_started) * 1000
         except ProviderUnavailable:
             if document_id is None:
                 raise
             strategy, query = "bm25", None
+            embedding_ms = None
 
-        def stream():
-            result = db.execute(base.execution_options(yield_per=128))
+        def stream(include_embeddings=True):
+            statement = base if include_embeddings else base.options(defer(DocumentChunk.embedding))
+            result = db.execute(statement.execution_options(yield_per=128))
             try:
                 for c, title in result:
                     valid_model = c.embedding_model == embedding_identity()
                     yield source_chunk(
                         c,
                         title,
-                        include_embedding=valid_model and strategy != "bm25",
+                        include_embedding=valid_model and include_embeddings,
                     )
             finally:
                 result.close()
 
         limit = settings.RETRIEVAL_TOP_K if top_k is None else top_k
         candidates = stream_candidates(
-            stream,
+            lambda: stream(strategy != "bm25"),
             question,
             query,
             strategy=strategy,
             candidate_k=max(settings.RETRIEVAL_CANDIDATES, limit),
             min_similarity=settings.RETRIEVAL_MIN_SIMILARITY if document_id is None else 0.0,
+            lexical_factory=lambda: stream(False),
         )
+        # Fetch all candidate windows in one scoped query rather than once per anchor.
+        radius = settings.RETRIEVAL_NEIGHBORS
+        windows = defaultdict(set)
+        table_keys = {
+            (c.document_id, c.section_key)
+            for c in candidates
+            if (c.section_key or "").startswith(TABLE_KEY)
+        }
+        if radius:
+            for anchor in candidates:
+                if anchor.section_key and (anchor.document_id, anchor.section_key) not in table_keys:
+                    windows[anchor.document_id].update(
+                        range(anchor.chunk_index - radius, anchor.chunk_index + radius + 1)
+                    )
+        adjacent_by_document = defaultdict(list)
+        if windows or table_keys:
+            predicates = [
+                and_(
+                    DocumentChunk.document_id == document_id, DocumentChunk.chunk_index.in_(indices)
+                )
+                for document_id, indices in windows.items()
+            ] + [
+                and_(DocumentChunk.document_id == doc, DocumentChunk.section_key == key)
+                for doc, key in table_keys
+            ]
+            for chunk, title in db.execute(
+                base.options(defer(DocumentChunk.embedding)).where(or_(*predicates))
+            ):
+                adjacent_by_document[chunk.document_id].append(source_chunk(chunk, title, False))
         expanded = []
         for anchor in candidates:
-            if settings.RETRIEVAL_NEIGHBORS and anchor.section_key:
-                radius = settings.RETRIEVAL_NEIGHBORS
-                adjacent = db.execute(
-                    base.where(
-                        DocumentChunk.document_id == anchor.document_id,
-                        DocumentChunk.chunk_index.between(
-                            anchor.chunk_index - radius, anchor.chunk_index + radius
-                        ),
-                    )
-                ).all()
-                anchor = expand_evidence(
-                    anchor, [source_chunk(c, title, False) for c, title in adjacent]
-                )
+            is_table = (anchor.document_id, anchor.section_key) in table_keys
+            if anchor.section_key and (radius or is_table):
+                adjacent = [
+                    chunk
+                    for chunk in adjacent_by_document[anchor.document_id]
+                    if is_table or abs(chunk.chunk_index - anchor.chunk_index) <= radius
+                ]
+                anchor = expand_evidence(anchor, adjacent)
             expanded.append(anchor)
         if leave_query and strategy == "hybrid":
             # Exact leave terminology is especially useful for policy tables;
@@ -258,5 +300,14 @@ class RetrievalService:
             context_characters=settings.RETRIEVAL_CONTEXT_CHARACTERS,
             max_per_document=settings.RETRIEVAL_MAX_DOCUMENT_CHUNKS,
             context_bytes=max(0, available_bytes),
+        )
+        logger.info(
+            "rag_stage stage=retrieval strategy=%s query_embedding_ms=%s elapsed_ms=%.1f "
+            "candidate_count=%d selected_count=%d",
+            strategy,
+            "skipped" if embedding_ms is None else f"{embedding_ms:.1f}",
+            (perf_counter() - retrieval_started) * 1000,
+            len(candidates),
+            len(result),
         )
         return [chunk.context() for chunk in result]

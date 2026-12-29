@@ -59,7 +59,10 @@ export function DocumentAccessFields({
     ) || [];
   const label = (m: Member) => (m.name ? `${m.name} · ${m.email}` : m.email);
   return (
-    <fieldset disabled={disabled} className="my-4 space-y-3 rounded-lg border border-line p-4">
+    <fieldset
+      disabled={disabled}
+      className="my-4 min-w-0 space-y-3 rounded-lg border border-line p-4"
+    >
       <legend className="px-2 text-xs font-bold">Who can access this document?</legend>
       <label className="block text-xs" htmlFor={`${id}-visibility`}>
         Document access
@@ -82,7 +85,7 @@ export function DocumentAccessFields({
       </select>
       {value.visibility !== 'company' && (
         <>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold">
               {value.visibility === 'personal'
                 ? 'Choose one employee'

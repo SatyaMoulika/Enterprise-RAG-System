@@ -1,12 +1,14 @@
 """Sentence-aware chunks with whole-unit overlap and a bounded oversized-unit fallback."""
 
+import math
 import re
 from dataclasses import dataclass
 
 from core.config import settings
 from core.errors import InvalidDocument, UploadTooLarge
 
-CHUNKER_VERSION = "source-paragraphs-v3"
+CHUNKER_VERSION = "tables-sections-v4"
+TABLE_KEY = "table-"
 
 
 @dataclass(frozen=True)
@@ -16,8 +18,8 @@ class SourceChunk:
     page_end: int | None
     section: str | None
     section_key: str
-    start_offset: int
-    end_offset: int
+    start_offset: int | None
+    end_offset: int | None
 
 
 _ABBREVIATIONS = {
@@ -90,6 +92,40 @@ def _join(units: list[_Unit]) -> str:
     return output
 
 
+def split_table(table: str, target: int) -> list[str]:
+    """Split only between rows, repeating the header in every piece."""
+    lines = table.splitlines()
+    header, rows = lines[:2], lines[2:]
+    pieces, current = [], []
+    for row in rows:
+        if current and len("\n".join([*header, *current, row])) > target:
+            pieces.append("\n".join([*header, *current]))
+            current = []
+        current.append(row)
+    pieces.append("\n".join([*header, *current]))
+    return pieces
+
+
+def semantic_breaks(units: list[_Unit], percentile: int) -> set[int]:
+    """Indexes where a unit is unusually different from the one before it."""
+    if len(units) < 3:
+        return set()
+    from services.embedding_service import EmbeddingService
+
+    vectors = []
+    for start in range(0, len(units), settings.EMBEDDING_BATCH_SIZE):
+        batch = units[start : start + settings.EMBEDDING_BATCH_SIZE]
+        vectors.extend(EmbeddingService.embed_texts([u.text for u in batch]))
+    similarity = [
+        sum(x * y for x, y in zip(a, b)) / (math.hypot(*a) * math.hypot(*b))
+        for a, b in zip(vectors, vectors[1:])
+    ]
+    cutoff = sorted(similarity)[int((len(similarity) - 1) * percentile / 100)]
+    median = sorted(similarity)[len(similarity) // 2]
+    # Require a real dip, so evenly related text is not cut apart.
+    return {i + 1 for i, v in enumerate(similarity) if v <= cutoff and v < median}
+
+
 class ChunkingService:
     @staticmethod
     def chunk_text(text: str) -> list[str]:
@@ -103,6 +139,7 @@ class ChunkingService:
                 raise UploadTooLarge("Document has too many chunks")
             chunks.append(_join(current))
 
+        units: list[_Unit] = []
         for number, paragraph in enumerate(re.split(r"\n\s*\n", text.strip())):
             # Tables/list blocks are structural units. Sentence joining must not flatten rows.
             structured = any(
@@ -111,23 +148,33 @@ class ChunkingService:
             )
             # Keep a paragraph together when it fits. Only oversized paragraphs
             # need sentence grouping; whitespace splitting is the final hard-limit fallback.
-            for sentence in (
-                [paragraph] if structured or len(paragraph) <= target else _sentences(paragraph)
-            ):
-                for unit in _bounded_units(sentence, number, maximum):
-                    if current and len(_join([*current, unit])) > target:
-                        emit()
-                        overlap: list[_Unit] = []
-                        if settings.CHUNK_OVERLAP:
-                            for previous in reversed(current):
-                                overlap.insert(0, previous)
-                                if len(_join(overlap)) >= settings.CHUNK_OVERLAP:
-                                    break
-                        # Carry only whole sentences/units that leave room for new content.
-                        while overlap and len(_join([*overlap, unit])) > target:
-                            overlap.pop(0)
-                        current = overlap
-                    current.append(unit)
+            whole = structured or (len(paragraph) <= target and not settings.SEMANTIC_CHUNKING)
+            for sentence in [paragraph] if whole else _sentences(paragraph):
+                units.extend(_bounded_units(sentence, number, maximum))
+
+        breaks = (
+            semantic_breaks(units, settings.SEMANTIC_BREAK_PERCENTILE)
+            if settings.SEMANTIC_CHUNKING and len(_join(units)) > target
+            else set()
+        )
+        for index, unit in enumerate(units):
+            # A topic change starts a new chunk, unless the current one is still tiny.
+            if index in breaks and current and len(_join(current)) >= target // 3:
+                emit()
+                current = []
+            if current and len(_join([*current, unit])) > target:
+                emit()
+                overlap: list[_Unit] = []
+                if settings.CHUNK_OVERLAP:
+                    for previous in reversed(current):
+                        overlap.insert(0, previous)
+                        if len(_join(overlap)) >= settings.CHUNK_OVERLAP:
+                            break
+                # Carry only whole sentences/units that leave room for new content.
+                while overlap and len(_join([*overlap, unit])) > target:
+                    overlap.pop(0)
+                current = overlap
+            current.append(unit)
         if current:
             emit()
         return chunks
@@ -174,4 +221,20 @@ class ChunkingService:
                     cursor = left + 1
                     if len(chunks) > settings.MAX_DOCUMENT_CHUNKS:
                         raise UploadTooLarge("Document has too many chunks")
+            # Each table is its own section, so retrieval can rebuild it completely.
+            for number, table in enumerate(page.tables, 1):
+                for piece in split_table(table, settings.CHUNK_SIZE):
+                    chunks.append(
+                        SourceChunk(
+                            piece,
+                            page.number,
+                            page.number,
+                            section,
+                            f"{TABLE_KEY}{page.number}-{number}",
+                            None,
+                            None,
+                        )
+                    )
+                if len(chunks) > settings.MAX_DOCUMENT_CHUNKS:
+                    raise UploadTooLarge("Document has too many chunks")
         return chunks

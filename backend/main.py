@@ -12,6 +12,7 @@ from api.auth_router import auth_router
 from api.chat_router import chat_router
 from api.document_router import document_router
 from api.users_router import users_router
+from core.chat_trace import configure_chat_trace_logging
 from core.config import settings
 from core.errors import (
     InvalidDocument,
@@ -23,11 +24,13 @@ from database.session import engine
 
 app = FastAPI(title=settings.APP_NAME, version="0.2.0")
 logger = logging.getLogger("uvicorn.error")
+configure_chat_trace_logging(settings.CHAT_TRACE_LOG_PATH)
 
 
 @app.middleware("http")
 async def request_metrics(request: Request, call_next):
     request_id = uuid4().hex
+    request.state.request_id = request_id
     start = perf_counter()
     status = 500
     try:
@@ -37,7 +40,7 @@ async def request_metrics(request: Request, call_next):
         return response
     finally:
         route = getattr(request.scope.get("route"), "path", "unmatched")
-        # Never log bodies, questions, file names, credentials or query strings.
+        # Keep request metrics body-free; ChatService logs completed chat responses separately.
         logger.info(
             "request id=%s method=%s route=%s status=%s duration_ms=%.1f",
             request_id,
